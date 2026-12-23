@@ -187,9 +187,17 @@ let selectedPiece = null;
 let legalMoves = []; // [{x,y, capture:pieceId?}]
 let history = [];
 let turn = 'red'; // red starts
-let running = false;
-let timers = { red: startTimeSec, black: startTimeSec, interval: null };
+// Game lifecycle: 'idle' (not started) -> 'running' <-> 'paused' -> 'over'.
+// Pieces can only be selected and moved while 'running'.
+let gameState = 'idle';
 let gameOver = false;
+// Clock: remaining time per side in milliseconds. While running, the side
+// to move is charged from turnStartedAt (a Date.now() timestamp), so tab
+// switching or a locked screen cannot make the clock drift.
+let remainingMs = { red: startTimeSec * 1000, black: startTimeSec * 1000 };
+let turnStartedAt = null;
+let clockInterval = null;
+let lastTickSecond = null;
 
 // Sounds — synthesized with WebAudio, no audio files needed.
 // Organized by game event so recorded files under sounds/ can replace
@@ -354,9 +362,13 @@ function resetGame(){
   legalMoves = [];
   turn = 'red';
   gameOver = false;
-  timers.red = startTimeSec;
-  timers.black = startTimeSec;
-  stopClock();
+  gameState = 'idle';
+  remainingMs.red = startTimeSec * 1000;
+  remainingMs.black = startTimeSec * 1000;
+  turnStartedAt = null;
+  lastTickSecond = null;
+  stopClockInterval();
+  updateClockControls();
   updateTimersDisplay();
   hideResult();
 
@@ -851,7 +863,7 @@ function generateMovesForFromPieceInArray(piece, arr){
 
 // ---------- User interactions ----------
 function onPieceClick(piece){
-  if(gameOver) return;
+  if(gameState !== 'running') return;
   if(piece.color !== turn) {
     // if a piece of opponent is clicked and we have selection that can capture it, perform move
     if(selectedPiece){
@@ -889,7 +901,7 @@ function onPieceClick(piece){
 }
 
 function onBoardClick(e){
-  if(gameOver) return;
+  if(gameState !== 'running') return;
   if(!selectedPiece) return;
   // determine clicked cell
   const pt = svg.createSVGPoint();
@@ -911,6 +923,10 @@ function onBoardClick(e){
 }
 
 function makeMove(piece, to){
+  if(gameState !== 'running') return;
+  // Charge the mover for the time spent thinking; running out of time
+  // before completing the move loses, the move does not count.
+  if(syncClock() <= 0){ onTimeout(); return; }
   // find piece by id in pieces (fresh)
   const p = pieces.find(pp=>pp.id===piece.id);
   if(!p) return;
@@ -947,9 +963,12 @@ function makeMove(piece, to){
     return;
   }
   if(oppInCheck) Sound.check();
-  // swap turn
+  // swap turn; the opponent's clock starts from this moment
   turn = opColor;
+  turnStartedAt = Date.now();
+  lastTickSecond = null;
   updateTurnUI();
+  updateTimersDisplay();
 }
 
 function renderMovesList(){
@@ -976,34 +995,94 @@ function updateTurnUI(){
 }
 
 // ---------- Timer functions ----------
+// Remaining time for a side right now, without mutating state.
+function remainingFor(color, now){
+  if(gameState === 'running' && color === turn && turnStartedAt !== null){
+    return Math.max(0, remainingMs[color] - (now - turnStartedAt));
+  }
+  return remainingMs[color];
+}
+
+// Charge the side to move for elapsed time and restart its timestamp.
+// Returns its remaining milliseconds.
+function syncClock(now = Date.now()){
+  if(gameState === 'running' && turnStartedAt !== null){
+    remainingMs[turn] = Math.max(0, remainingMs[turn] - (now - turnStartedAt));
+    turnStartedAt = now;
+  }
+  return remainingMs[turn];
+}
+
 function startClock(){
-  if(gameOver) return;
-  if(timers.interval) return;
-  running = true;
-  timers.interval = setInterval(()=>{
-    timers[turn]--;
-    if(timers[turn] > 0 && timers[turn] <= 30) Sound.tick();
-    updateTimersDisplay();
-    if(timers[turn] <= 0){
-      stopClock();
-      const winner = (turn==='red') ? 'Đen' : 'Đỏ';
-      endGame(`${winner} thắng — đối thủ hết thời gian.`);
-    }
-  },1000);
+  if(gameState !== 'idle' && gameState !== 'paused') return;
+  gameState = 'running';
+  turnStartedAt = Date.now();
+  lastTickSecond = null;
+  stopClockInterval();
+  clockInterval = setInterval(updateClock, 250);
+  updateClockControls();
+  updateTimersDisplay();
 }
 
-function stopClock(){
-  running = false;
-  if(timers.interval){ clearInterval(timers.interval); timers.interval = null; }
+function pauseClock(){
+  if(gameState !== 'running') return;
+  syncClock();
+  gameState = 'paused';
+  turnStartedAt = null;
+  stopClockInterval();
+  updateClockControls();
+  updateTimersDisplay();
 }
 
-function updateTimersDisplay(){
-  redTimeEl.textContent = formatTime(timers.red);
-  blackTimeEl.textContent = formatTime(timers.black);
+function stopClockInterval(){
+  if(clockInterval){ clearInterval(clockInterval); clockInterval = null; }
 }
 
-function formatTime(sec){
-  if(sec < 0) sec = 0;
+// One button drives the whole lifecycle: start, pause, resume, restart.
+function toggleClock(){
+  if(gameState === 'idle'){ Sound.gong(); startClock(); }
+  else if(gameState === 'running'){ pauseClock(); }
+  else if(gameState === 'paused'){ startClock(); }
+  else if(gameState === 'over'){ resetGame(); Sound.gong(); startClock(); }
+  if(document.activeElement === startBtn) startBtn.blur();
+}
+
+function updateClockControls(){
+  startBtn.textContent =
+    gameState === 'running' ? 'Tạm dừng' :
+    gameState === 'paused' ? 'Tiếp tục' :
+    gameState === 'over' ? 'Bắt đầu lại' : 'Bắt đầu';
+  startBtn.title = 'Phím Space: bắt đầu / tạm dừng / tiếp tục';
+  // Time limit can only change before the game starts (or after Làm mới)
+  timeSelect.disabled = gameState !== 'idle';
+}
+
+function updateClock(){
+  if(gameState !== 'running') return;
+  const now = Date.now();
+  const left = remainingFor(turn, now);
+  updateTimersDisplay(now);
+  if(left <= 0){ syncClock(now); onTimeout(); return; }
+  const shownSecond = Math.ceil(left / 1000);
+  if(shownSecond <= 30 && shownSecond !== lastTickSecond){
+    lastTickSecond = shownSecond;
+    Sound.tick();
+  }
+}
+
+function onTimeout(){
+  remainingMs[turn] = 0;
+  updateTimersDisplay();
+  endGame(`${colorName(turn === 'red' ? 'black' : 'red')} thắng — ${colorName(turn)} hết thời gian.`);
+}
+
+function updateTimersDisplay(now = Date.now()){
+  redTimeEl.textContent = formatTime(remainingFor('red', now));
+  blackTimeEl.textContent = formatTime(remainingFor('black', now));
+}
+
+function formatTime(ms){
+  const sec = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(sec/60).toString().padStart(2,'0');
   const s = (sec%60).toString().padStart(2,'0');
   return `${m}:${s}`;
@@ -1013,7 +1092,10 @@ function formatTime(sec){
 function endGame(text){
   Sound.gong();
   gameOver = true;
-  stopClock();
+  gameState = 'over';
+  turnStartedAt = null;
+  stopClockInterval();
+  updateClockControls();
   resultText.textContent = text;
   resultBox.hidden = false;
 }
@@ -1026,30 +1108,29 @@ function hideResult(){
 function colorName(color){ return color === 'red' ? 'Đỏ' : 'Đen'; }
 
 // ---------- Init handlers ----------
-timeSelect.addEventListener('change', ()=>{
+// Returns false when the change is rejected because a game is in progress.
+function applyTimeSelect(){
+  if(gameState !== 'idle') return false;
   const val = parseInt(timeSelect.value);
-  if(!isNaN(val) && val > 0){
-    startTimeSec = val * 60;
-    timers.red = startTimeSec;
-    timers.black = startTimeSec;
-    updateTimersDisplay();
-  }
-});
+  if(isNaN(val) || val <= 0) return false;
+  startTimeSec = val * 60;
+  remainingMs.red = startTimeSec * 1000;
+  remainingMs.black = startTimeSec * 1000;
+  updateTimersDisplay();
+  return true;
+}
+timeSelect.addEventListener('change', applyTimeSelect);
 
-startBtn.addEventListener('click', ()=>{
-  Sound.gong();
-  if(gameOver){
-    resetGame();
-  }
-  startClock();
-});
+startBtn.addEventListener('click', toggleClock);
 
 resetBtn.addEventListener('click', ()=>{
   resetGame();
+  resetBtn.blur();
 });
 
 newGameBtn.addEventListener('click', ()=>{
   resetGame();
+  newGameBtn.blur();
 });
 
 // click outside selection
@@ -1060,9 +1141,13 @@ document.addEventListener('click', e=>{
   }
 });
 
-// keyboard: space to start/pause
+// keyboard: Space mirrors the start/pause button (also in its tooltip)
 document.addEventListener('keydown', e=>{
-  if(e.code === 'Space') { e.preventDefault(); if(running) stopClock(); else startClock(); }
+  if(e.code !== 'Space' || e.repeat) return;
+  const tag = e.target && e.target.tagName;
+  if(tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+  e.preventDefault();
+  toggleClock();
 });
 
 // ---------- start ----------
