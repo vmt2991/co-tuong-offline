@@ -929,31 +929,27 @@ function makeMove(piece, to){
   selectedPiece = null; legalMoves = [];
   renderBoard();
   renderMovesList();
-  // check for end conditions: opponent general captured -> checkmate
+  // End conditions. In Xiangqi the side to move loses when it has no
+  // legal move, whether or not its general is in check: checkmate
+  // (chiếu hết) and stalemate (hết nước) are both losses, never a draw.
   const opColor = (turn==='red')? 'black' : 'red';
   const oppGeneral = pieces.find(pp=>pp.type==='general' && pp.color===opColor);
   if(!oppGeneral){
-    endGame(`${capitalize(turn)} thắng — Chiếu hết (bắt được 将/帅).`);
+    endGame(`${colorName(turn)} thắng — ${colorName(opColor)} mất Tướng.`);
     return;
   }
-  // after move, check if opponent has any legal moves; if opponent in check and no legal -> checkmate
-  const oppHasLegal = allLegalMovesForColor(opColor);
+  const oppLegalMoves = allLegalMovesForColor(opColor);
   const oppInCheck = isKingInCheck(opColor);
-  if(oppInCheck && oppHasLegal.length === 0){
-    endGame(`${capitalize(turn)} thắng — Chiếu hết (Checkmate).`);
+  if(oppLegalMoves.length === 0){
+    endGame(oppInCheck
+      ? `${colorName(turn)} thắng — Chiếu hết.`
+      : `${colorName(turn)} thắng — ${colorName(opColor)} hết nước đi.`);
     return;
-  } else if(oppInCheck){
-    // notify check
-    Sound.check();
   }
+  if(oppInCheck) Sound.check();
   // swap turn
   turn = opColor;
   updateTurnUI();
-  // if opponent has zero legal moves but not in check -> stalemate? We'll treat as draw
-  if(oppHasLegal.length === 0 && !oppInCheck){
-    endGame('Hòa — không còn nước đi hợp lệ.');
-    return;
-  }
 }
 
 function renderMovesList(){
@@ -1027,7 +1023,7 @@ function hideResult(){
 }
 
 // ---------- Helpers ----------
-function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function colorName(color){ return color === 'red' ? 'Đỏ' : 'Đen'; }
 
 // ---------- Init handlers ----------
 timeSelect.addEventListener('change', ()=>{
