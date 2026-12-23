@@ -106,11 +106,32 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
 .piece .outer{stroke:#5b3a16;stroke-width:2}
 .piece text{font-weight:700;pointer-events:none;font-size:51px;font-family: 'DFKai-SB', 'FZKai-Z03', 'SimSun', serif;}
 .move-dot{pointer-events:none}
-.legal-move{fill:var(--highlight);stroke:rgba(27,94,32,0.55);stroke-width:2;pointer-events:none}
-.capture-ring{fill:none;stroke:#c62828;stroke-width:5;pointer-events:none}
-.last-move-line{stroke:rgba(198,40,40,0.45);stroke-width:10;stroke-linecap:round}
-.selected-outline{stroke:var(--gold);stroke-width:5;fill:rgba(217,164,65,0.18)}
-.captured{opacity:0.0;transition:opacity .3s}
+.legal-move{fill:var(--highlight);stroke:rgba(27,94,32,0.55);stroke-width:2;pointer-events:none;
+  animation:dot-in .18s ease-out}
+@keyframes dot-in{from{opacity:0}to{opacity:1}}
+.capture-ring{fill:none;stroke:#c62828;stroke-width:5;pointer-events:none;
+  transform-box:fill-box;transform-origin:center;animation:ring-pulse 1s ease-in-out infinite}
+.selected-outline{stroke:var(--gold);stroke-width:5;fill:rgba(217,164,65,0.18);
+  transform-box:fill-box;transform-origin:center;animation:ring-pulse 1.1s ease-in-out infinite}
+.check-ring{fill:none;stroke:#c62828;stroke-width:5;pointer-events:none;
+  transform-box:fill-box;transform-origin:center;animation:ring-pulse .8s ease-in-out infinite}
+@keyframes ring-pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.06);opacity:.5}}
+.last-move-square{fill:rgba(217,164,65,0.28);stroke:rgba(165,31,31,0.4);stroke-width:2;pointer-events:none}
+/* The moving piece slides and lifts; its CSS transform replaces the
+   translate attribute while the animation runs. */
+.piece-moving{transition:transform .26s cubic-bezier(.22,.9,.28,1.12);will-change:transform}
+.captured-ghost{transform-box:fill-box;transform-origin:center;pointer-events:none;
+  animation:ghost-out .26s ease-in forwards}
+@keyframes ghost-out{to{opacity:0;transform:scale(.72)}}
+.restored-piece{animation:fade-in .26s ease-out}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.result{animation:result-in .3s ease-out}
+@keyframes result-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){
+  .legal-move,.capture-ring,.selected-outline,.check-ring,
+  .captured-ghost,.restored-piece,.result{animation:none}
+  .piece-moving{transition:none}
+}
 
 @media (max-width:560px){
   #app{--chrome:124px; padding:6px}
@@ -204,6 +225,14 @@ let history = [];
 // resets the count, so the window slides with the game.
 const MAX_UNDO_PLIES = 6;
 let consecutiveUndos = 0;
+// Piece-move animation: input locks while a piece slides (about 260ms);
+// sounds and the result overlay wait for the piece to land.
+const MOVE_ANIMATION_MS = 260;
+let animating = false;
+let moveAnimation = null; // {pieceId, from, to, ghost:{piece, mode}|null}
+let animationTimer = null;
+let pendingSounds = [];
+let pendingResult = null;
 // Board orientation: Red starts at the bottom. It can be flipped before
 // the game starts; the control row and Red's clock always sit on Red's
 // side. Logical coordinates never change, only the display mapping.
@@ -382,6 +411,11 @@ const labels = {
 
 // ---------- Initialize game ----------
 function resetGame(){
+  if(animationTimer){ clearTimeout(animationTimer); animationTimer = null; }
+  animating = false;
+  moveAnimation = null;
+  pendingSounds = [];
+  pendingResult = null;
   pieces = [];
   history = [];
   selectedPiece = null;
@@ -575,14 +609,15 @@ function renderBoard(){
   riverText.textContent = '※　Muốn Đi Riêng　　Thì Đi Một Mình　※';
   svg.appendChild(riverText);
 
-  // render last move highlight
+  // last move: two softly lit squares, from and to
   if(history.length){
     const last = history[history.length-1];
-    const f = displayCell(last.from.x, last.from.y);
-    const t = displayCell(last.to.x, last.to.y);
-    const x1 = f.x*CELL + CELL/2, y1 = f.y*CELL + CELL/2;
-    const x2 = t.x*CELL + CELL/2, y2 = t.y*CELL + CELL/2;
-    svg.appendChild(create('line',{x1,y1,x2,y2, class:'last-move-line'}));
+    for(const cell of [last.from, last.to]){
+      const d = displayCell(cell.x, cell.y);
+      svg.appendChild(create('rect',{
+        x:d.x*CELL + 5, y:d.y*CELL + 5, width:CELL - 10, height:CELL - 10,
+        rx:14, class:'last-move-square'}));
+    }
   }
 
   // legal moves overlay: dots for quiet moves; captures get a ring drawn
@@ -602,19 +637,11 @@ function renderBoard(){
   for(const p of sorted){
     const d = displayCell(p.x, p.y);
     const x = d.x*CELL + CELL/2, y = d.y*CELL + CELL/2;
-    const pieceG = create('g',{transform:`translate(${x},${y})`, class:'piece', 'data-id':p.id});
-    // soft shadow, wooden rim, lit face, ring in the piece colour
-    pieceG.appendChild(create('ellipse',{cx:3,cy:7,rx:46,ry:42,fill:'rgba(60,30,5,0.35)'}));
-    pieceG.appendChild(create('circle',{cx:0,cy:0,r:49, fill:'url(#pieceEdge)','class':'outer'}));
-    pieceG.appendChild(create('circle',{cx:0,cy:0,r:43, fill:'url(#pieceFace)', stroke:'rgba(91,58,22,0.55)','stroke-width':1.5}));
-    pieceG.appendChild(create('circle',{cx:0,cy:0,r:37, fill:'none',
-      stroke: p.color==='red' ? 'rgba(165,31,31,0.75)' : 'rgba(36,26,18,0.75)','stroke-width':2}));
-    // text
-    // Glyphs on the far side are upside down for the player sitting there
-    const glyphUpright = (p.color === 'red') === redAtBottom;
-    const txt = create('text',{x:0,y:19,'text-anchor':'middle','font-size':51, fill:p.color==='red'? 'var(--red)': 'var(--black)', 'style':glyphUpright? 'transform:rotate(0deg)': 'transform:rotate(180deg)'});
-    txt.textContent = labels[p.color][p.type];
-    pieceG.appendChild(txt);
+    const isMoving = moveAnimation && moveAnimation.pieceId === p.id;
+    const isRestored = moveAnimation && moveAnimation.ghost &&
+      moveAnimation.ghost.mode === 'restored' && moveAnimation.ghost.piece.id === p.id;
+    const pieceG = drawPiece(p, x, y,
+      (isMoving ? 'piece piece-moving' : 'piece') + (isRestored ? ' restored-piece' : ''));
 
     // selection outline
     if(selectedPiece && selectedPiece.id === p.id){
@@ -626,8 +653,37 @@ function renderBoard(){
       e.stopPropagation();
     });
     piecesG.appendChild(pieceG);
+
+    if(isMoving){
+      // start lifted over the from-square, then slide to the to-square
+      const fd = displayCell(moveAnimation.from.x, moveAnimation.from.y);
+      const fx = fd.x*CELL + CELL/2, fy = fd.y*CELL + CELL/2;
+      pieceG.style.transform = `translate(${fx}px,${fy}px) scale(1.07)`;
+      const land = () => { pieceG.style.transform = `translate(${x}px,${y}px) scale(1)`; };
+      if(typeof requestAnimationFrame === 'function') requestAnimationFrame(land);
+      else land();
+    }
   }
   svg.appendChild(piecesG);
+
+  // the captured piece fades and shrinks under the arriving piece
+  if(moveAnimation && moveAnimation.ghost && moveAnimation.ghost.mode === 'captured'){
+    const gp = moveAnimation.ghost.piece;
+    const d = displayCell(gp.x, gp.y);
+    const outer = create('g',{transform:`translate(${d.x*CELL + CELL/2},${d.y*CELL + CELL/2})`});
+    outer.appendChild(drawPiece(gp, 0, 0, 'captured-ghost'));
+    svg.appendChild(outer);
+  }
+
+  // the general in check pulses until the check is resolved
+  if((gameState === 'running' || gameState === 'paused') && isKingInCheck(turn)){
+    const general = pieces.find(p => p.type === 'general' && p.color === turn);
+    if(general){
+      const d = displayCell(general.x, general.y);
+      svg.appendChild(create('circle',{
+        cx:d.x*CELL + CELL/2, cy:d.y*CELL + CELL/2, r:56, class:'check-ring'}));
+    }
+  }
 
   // capture rings on top of the pieces
   for(const m of legalMoves){
@@ -636,6 +692,25 @@ function renderBoard(){
     const cx = d.x*CELL + CELL/2, cy = d.y*CELL + CELL/2;
     svg.appendChild(create('circle',{cx,cy,r:53, class:'capture-ring'}));
   }
+}
+
+// One wooden piece centred on (x, y): shadow, rim, lit face, colour ring,
+// glyph turned toward its player's side.
+function drawPiece(p, x, y, className){
+  const pieceG = create('g',{transform:`translate(${x},${y})`, class:className, 'data-id':p.id});
+  pieceG.appendChild(create('ellipse',{cx:3,cy:7,rx:46,ry:42,fill:'rgba(60,30,5,0.35)'}));
+  pieceG.appendChild(create('circle',{cx:0,cy:0,r:49, fill:'url(#pieceEdge)','class':'outer'}));
+  pieceG.appendChild(create('circle',{cx:0,cy:0,r:43, fill:'url(#pieceFace)', stroke:'rgba(91,58,22,0.55)','stroke-width':1.5}));
+  pieceG.appendChild(create('circle',{cx:0,cy:0,r:37, fill:'none',
+    stroke: p.color==='red' ? 'rgba(165,31,31,0.75)' : 'rgba(36,26,18,0.75)','stroke-width':2}));
+  // Glyphs on the far side are upside down for the player sitting there
+  const glyphUpright = (p.color === 'red') === redAtBottom;
+  const txt = create('text',{x:0,y:19,'text-anchor':'middle','font-size':51,
+    fill:p.color==='red'? 'var(--red)': 'var(--black)',
+    'style':glyphUpright? 'transform:rotate(0deg)': 'transform:rotate(180deg)'});
+  txt.textContent = labels[p.color][p.type];
+  pieceG.appendChild(txt);
+  return pieceG;
 }
 
 function create(tag,attrs){
@@ -847,9 +922,52 @@ function isKingInCheck(color, pieceArray = pieces){
   return false;
 }
 
+// ---------- Move animation ----------
+function reducedMotion(){
+  return typeof matchMedia === 'function' &&
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Slide pieceId from one logical cell to another; ghost is the captured
+// piece fading out, or the restored piece fading in on undo.
+function startMoveAnimation(pieceId, from, to, ghost){
+  if(reducedMotion()){
+    animating = false;
+    moveAnimation = null;
+    return false;
+  }
+  moveAnimation = {pieceId, from:{...from}, to:{...to}, ghost};
+  animating = true;
+  if(animationTimer) clearTimeout(animationTimer);
+  animationTimer = setTimeout(finishMoveAnimation, MOVE_ANIMATION_MS);
+  return true;
+}
+
+function finishMoveAnimation(){
+  if(animationTimer){ clearTimeout(animationTimer); animationTimer = null; }
+  animating = false;
+  moveAnimation = null;
+  // sounds land with the piece
+  const sounds = pendingSounds;
+  pendingSounds = [];
+  for(const [name, arg] of sounds) Sound[name](arg);
+  renderBoard();
+  updateUndoButton();
+  if(pendingResult){
+    const text = pendingResult;
+    pendingResult = null;
+    showResult(text);
+  }
+}
+
+function queueSound(name, arg){
+  if(animating) pendingSounds.push([name, arg]);
+  else Sound[name](arg);
+}
+
 // ---------- User interactions ----------
 function onPieceClick(piece){
-  if(gameState !== 'running') return;
+  if(gameState !== 'running' || animating) return;
   if(piece.color !== turn) {
     // if a piece of opponent is clicked and we have selection that can capture it, perform move
     if(selectedPiece){
@@ -886,7 +1004,7 @@ function onPieceClick(piece){
 }
 
 function onBoardClick(e){
-  if(gameState !== 'running') return;
+  if(gameState !== 'running' || animating) return;
   if(!selectedPiece) return;
   // determine clicked cell
   const pt = svg.createSVGPoint();
@@ -919,18 +1037,15 @@ function makeMove(piece, to){
   if(!p) return;
   // capture?
   const target = pieces.find(pp=>pp.x===to.x && pp.y===to.y);
-  if(target) {
-    // remove captured piece
-    pieces.splice(pieces.indexOf(target),1);
-    Sound.capture(displayCell(to.x, to.y).x);
-  } else {
-    Sound.move(displayCell(to.x, to.y).x);
-  }
+  if(target) pieces.splice(pieces.indexOf(target),1);
   const from = {x:p.x,y:p.y};
   p.x = to.x; p.y = to.y;
   history.push({pieceId:p.id, type:p.type, color:p.color, from, to,
                 capturedPiece: target ? {...target} : null});
   consecutiveUndos = 0;
+  startMoveAnimation(p.id, from, to,
+    target ? {piece:{...target}, mode:'captured'} : null);
+  queueSound(target ? 'capture' : 'move', displayCell(to.x, to.y).x);
   selectedPiece = null; legalMoves = [];
   renderBoard();
   updateUndoButton();
@@ -951,7 +1066,7 @@ function makeMove(piece, to){
       : `${colorName(turn)} thắng — ${colorName(opColor)} hết nước đi.`);
     return;
   }
-  if(oppInCheck) Sound.check();
+  if(oppInCheck) queueSound('check');
   // swap turn; the opponent's clock starts from this moment
   turn = opColor;
   turnStartedAt = Date.now();
@@ -979,7 +1094,9 @@ function undoMove(){
     turnStartedAt = Date.now();
     lastTickSecond = null;
   }
-  Sound.move(displayCell(h.from.x, h.from.y).x);
+  if(piece) startMoveAnimation(piece.id, h.to, h.from,
+    h.capturedPiece ? {piece:{...h.capturedPiece}, mode:'restored'} : null);
+  queueSound('move', displayCell(h.from.x, h.from.y).x);
   renderBoard();
   updateTimersDisplay();
   updateUndoButton();
@@ -987,7 +1104,7 @@ function undoMove(){
 }
 
 function updateUndoButton(){
-  undoBtn.disabled =
+  undoBtn.disabled = animating ||
     (gameState !== 'running' && gameState !== 'paused') ||
     history.length === 0 ||
     consecutiveUndos >= MAX_UNDO_PLIES;
@@ -1095,12 +1212,19 @@ function formatTime(ms){
 
 // ---------- Game end ----------
 function endGame(text){
-  Sound.gong();
   gameOver = true;
   gameState = 'over';
   turnStartedAt = null;
   stopClockInterval();
   updateClockControls();
+  updateUndoButton();
+  // let the winning piece land before the gong and the result overlay
+  if(animating) pendingResult = text;
+  else showResult(text);
+}
+
+function showResult(text){
+  Sound.gong();
   resultText.textContent = text;
   resultBox.hidden = false;
 }
