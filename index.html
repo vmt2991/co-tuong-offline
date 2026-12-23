@@ -568,8 +568,8 @@ function create(tag,attrs){
 }
 
 // ---------- Game logic: move generation ----------
-function occupiedAt(x,y){
-  return pieces.find(p => p.x===x && p.y===y);
+function occupiedAt(x,y,arr = pieces){
+  return arr.find(p => p.x===x && p.y===y);
 }
 
 function inBounds(x,y){
@@ -580,14 +580,17 @@ function isSameColor(a,b){
   return a && b && a.color === b.color;
 }
 
-function generateMovesFor(piece){
+// Pseudo-legal moves for a piece on the given board (defaults to the live
+// game). Check detection passes a snapshot array here, so this is the one
+// move generator for both real moves and simulated positions.
+function generateMovesFor(piece, arr = pieces){
   const moves = [];
   const x = piece.x, y = piece.y;
   const color = piece.color;
 
   const pushIf = (nx,ny,canCapture=true)=>{
     if(!inBounds(nx,ny)) return;
-    const occ = occupiedAt(nx,ny);
+    const occ = occupiedAt(nx,ny,arr);
     if(!occ){
       moves.push({x:nx,y:ny});
     } else if(occ.color !== color && canCapture){
@@ -606,12 +609,12 @@ function generateMovesFor(piece){
         if(palaceX.includes(nx) && palaceY.includes(ny)) pushIf(nx,ny);
       }
       // face-to-face capture: if on same file and no pieces between, can capture opposing general
-      const oppGeneral = pieces.find(p=>p.type==='general' && p.color!==color);
+      const oppGeneral = arr.find(p=>p.type==='general' && p.color!==color);
       if(oppGeneral && oppGeneral.x === x){
         const step = oppGeneral.y > y ? 1 : -1;
         let blocked=false;
         for(let yy=y+step; yy!==oppGeneral.y; yy+=step){
-          if(occupiedAt(x,yy)){ blocked=true; break;}
+          if(occupiedAt(x,yy,arr)){ blocked=true; break;}
         }
         if(!blocked) moves.push({x:oppGeneral.x,y:oppGeneral.y, capture:oppGeneral.id});
       }
@@ -638,7 +641,7 @@ function generateMovesFor(piece){
         // river check
         if(color==='red' && ny < 5) continue; // red can't cross to rows 0-4
         if(color==='black' && ny > 4) continue; // black can't cross to rows 5-9
-        if(occupiedAt(mx,my)) continue;
+        if(occupiedAt(mx,my,arr)) continue;
         pushIf(nx,ny);
       }
       break;
@@ -659,7 +662,7 @@ function generateMovesFor(piece){
         const legx = x + c.leg[0], legy = y + c.leg[1];
         const nx = x + c.dest[0], ny = y + c.dest[1];
         if(!inBounds(nx,ny)) continue;
-        if(occupiedAt(legx,legy)) continue;
+        if(occupiedAt(legx,legy,arr)) continue;
         pushIf(nx,ny);
       }
       break;
@@ -671,7 +674,7 @@ function generateMovesFor(piece){
       for(const d of dirs){
         let nx=x+d[0], ny=y+d[1];
         while(inBounds(nx,ny)){
-          const occ = occupiedAt(nx,ny);
+          const occ = occupiedAt(nx,ny,arr);
           if(!occ){
             moves.push({x:nx,y:ny});
           } else {
@@ -689,16 +692,16 @@ function generateMovesFor(piece){
       for(const d of dirs){
         let nx=x+d[0], ny=y+d[1];
         // non-capture moves until first blocked
-        while(inBounds(nx,ny) && !occupiedAt(nx,ny)){
+        while(inBounds(nx,ny) && !occupiedAt(nx,ny,arr)){
           moves.push({x:nx,y:ny});
           nx+=d[0]; ny+=d[1];
         }
         // if first blocked found, we look for a capture beyond exactly one screen
-        if(inBounds(nx,ny) && occupiedAt(nx,ny)){
+        if(inBounds(nx,ny) && occupiedAt(nx,ny,arr)){
           // move to next squares to find a capture (must skip over exactly the blocking piece)
           let nx2 = nx + d[0], ny2 = ny + d[1];
           while(inBounds(nx2,ny2)){
-            const occ2 = occupiedAt(nx2,ny2);
+            const occ2 = occupiedAt(nx2,ny2,arr);
             if(occ2){
               if(occ2.color !== color) moves.push({x:nx2,y:ny2,capture:occ2.id});
               break;
@@ -759,145 +762,12 @@ function isKingInCheck(color, pieceArray = pieces){
   // check all opponent moves if any can capture general
   const oppMoves = [];
   for(const p of pieceArray.filter(pp=>pp.color!==color)){
-    const mv = generateMovesForFromPieceInArray(p, pieceArray);
+    const mv = generateMovesFor(p, pieceArray);
     for(const m of mv){
       if(m.x === gen.x && m.y === gen.y) return true;
     }
   }
   return false;
-}
-
-function generateMovesForFromPieceInArray(piece, arr){
-  // Similar to generateMovesFor but operating on provided array
-  const moves = [];
-  const x = piece.x, y = piece.y;
-  const color = piece.color;
-  const occupiedAtArr = (nx,ny) => arr.find(p=>p.x===nx && p.y===ny);
-
-  const pushIf = (nx,ny,canCapture=true)=>{
-    if(!inBounds(nx,ny)) return;
-    const occ = occupiedAtArr(nx,ny);
-    if(!occ){
-      moves.push({x:nx,y:ny});
-    } else if(occ.color !== color && canCapture){
-      moves.push({x:nx,y:ny});
-    }
-  };
-
-  switch(piece.type){
-    case 'general':{
-      const palaceX = [3,4,5];
-      const palaceY = (color==='red') ? [7,8,9] : [0,1,2];
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-      for(const d of dirs) {
-        const nx = x + d[0], ny = y + d[1];
-        if(palaceX.includes(nx) && palaceY.includes(ny)) pushIf(nx,ny);
-      }
-      const oppGeneral = arr.find(p=>p.type==='general' && p.color!==color);
-      if(oppGeneral && oppGeneral.x === x){
-        const step = oppGeneral.y > y ? 1 : -1;
-        let blocked=false;
-        for(let yy=y+step; yy!==oppGeneral.y; yy+=step){
-          if(occupiedAtArr(x,yy)){ blocked=true; break;}
-        }
-        if(!blocked) moves.push({x:oppGeneral.x,y:oppGeneral.y});
-      }
-      break;
-    }
-    case 'advisor':{
-      const deltas = [[1,1],[1,-1],[-1,1],[-1,-1]];
-      const palaceX = [3,4,5];
-      const palaceY = (color==='red') ? [7,8,9] : [0,1,2];
-      for(const d of deltas){
-        const nx=x+d[0], ny=y+d[1];
-        if(palaceX.includes(nx) && palaceY.includes(ny)) pushIf(nx,ny);
-      }
-      break;
-    }
-    case 'elephant':{
-      const deltas = [[2,2],[2,-2],[-2,2],[-2,-2]];
-      for(const d of deltas){
-        const nx=x+d[0], ny=y+d[1];
-        const mx = x + d[0]/2, my = y + d[1]/2;
-        if(!inBounds(nx,ny)) continue;
-        if(color==='red' && ny < 5) continue;
-        if(color==='black' && ny > 4) continue;
-        if(occupiedAtArr(mx,my)) continue;
-        pushIf(nx,ny);
-      }
-      break;
-    }
-    case 'horse':{
-      const candidates = [
-        {leg:[0,1], dest:[1,2]},
-        {leg:[0,1], dest:[-1,2]},
-        {leg:[0,-1], dest:[1,-2]},
-        {leg:[0,-1], dest:[-1,-2]},
-        {leg:[1,0], dest:[2,1]},
-        {leg:[1,0], dest:[2,-1]},
-        {leg:[-1,0], dest:[-2,1]},
-        {leg:[-1,0], dest:[-2,-1]},
-      ];
-      for(const c of candidates){
-        const legx = x + c.leg[0], legy = y + c.leg[1];
-        const nx = x + c.dest[0], ny = y + c.dest[1];
-        if(!inBounds(nx,ny)) continue;
-        if(occupiedAtArr(legx,legy)) continue;
-        pushIf(nx,ny);
-      }
-      break;
-    }
-    case 'chariot':{
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-      for(const d of dirs){
-        let nx=x+d[0], ny=y+d[1];
-        while(inBounds(nx,ny)){
-          const occ = occupiedAtArr(nx,ny);
-          if(!occ){
-            moves.push({x:nx,y:ny});
-          } else {
-            if(occ.color !== color) moves.push({x:nx,y:ny});
-            break;
-          }
-          nx+=d[0]; ny+=d[1];
-        }
-      }
-      break;
-    }
-    case 'cannon':{
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-      for(const d of dirs){
-        let nx=x+d[0], ny=y+d[1];
-        while(inBounds(nx,ny) && !occupiedAtArr(nx,ny)){
-          moves.push({x:nx,y:ny});
-          nx+=d[0]; ny+=d[1];
-        }
-        if(inBounds(nx,ny) && occupiedAtArr(nx,ny)){
-          let nx2 = nx + d[0], ny2 = ny + d[1];
-          while(inBounds(nx2,ny2)){
-            const occ2 = occupiedAtArr(nx2,ny2);
-            if(occ2){
-              if(occ2.color !== color) moves.push({x:nx2,y:ny2});
-              break;
-            }
-            nx2+=d[0]; ny2+=d[1];
-          }
-        }
-      }
-      break;
-    }
-    case 'soldier':{
-      const forward = (color==='red') ? -1 : 1;
-      const fx = x, fy = y + forward;
-      if(inBounds(fx,fy)) pushIf(fx,fy);
-      const crossed = (color==='red') ? (y <= 4) : (y >= 5);
-      if(crossed){
-        pushIf(x-1,y); pushIf(x+1,y);
-      }
-      break;
-    }
-  }
-  return moves;
 }
 
 // ---------- User interactions ----------
