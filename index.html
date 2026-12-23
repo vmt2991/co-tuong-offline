@@ -2,6 +2,11 @@
 <html lang="vi"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#38220f">
+  <meta name="description" content="Cờ Tướng hai người chơi trên cùng một thiết bị, chơi được cả khi không có mạng.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Cờ Tướng (Offline)</title>
   <style>
 :root{
@@ -1235,6 +1240,16 @@ function hideResult(){
 
 // ---------- Helpers ----------
 function colorName(color){ return color === 'red' ? 'Đỏ' : 'Đen'; }
+
+// ---------- Offline cache (PWA) ----------
+// Only over http(s): opening index.html as a local file needs no cache,
+// and service workers do not run there anyway.
+if(typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
+   typeof location !== 'undefined' && location.protocol.startsWith('http')){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 
 // ---------- Init handlers ----------
 // Returns false when the change is rejected because a game is in progress.

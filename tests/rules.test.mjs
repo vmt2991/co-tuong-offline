@@ -431,3 +431,27 @@ test('Hiệu ứng di chuyển: trượt quân, bóng ăn quân, vòng chiếu, 
   assert.ok(classes().includes('check-ring'), 'Tướng Đen bị chiếu có vòng đỏ');
   g.resetGame();
 });
+
+test('PWA: service worker, manifest và biểu tượng cho chơi offline', () => {
+  const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+  const sw = read('sw.js');
+  assert.ok(sw.includes("cache.addAll(PRECACHE)"), 'lưu sẵn trang và biểu tượng');
+  assert.ok(sw.includes("request.mode === 'navigate'"), 'trang chính ưu tiên mạng');
+  assert.ok(sw.includes("caches.match('./index.html')"), 'mất mạng thì dùng bản đã lưu');
+  assert.ok(sw.includes('skipWaiting') && sw.includes('clients.claim'),
+    'bản mới kích hoạt ngay, không kẹt bản cũ');
+
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.display, 'standalone');
+  assert.deepEqual(manifest.icons.map(i => i.sizes), ['192x192', '512x512']);
+  for (const icon of manifest.icons) {
+    const bytes = readFileSync(new URL('../' + icon.src, import.meta.url));
+    assert.equal(bytes.subarray(1, 4).toString(), 'PNG', icon.src + ' là PNG thật');
+  }
+
+  assert.ok(html.includes('rel="manifest"'), 'trang liên kết manifest');
+  assert.ok(html.includes("navigator.serviceWorker.register('sw.js')"),
+    'trang đăng ký service worker');
+  assert.ok(html.includes("location.protocol.startsWith('http')"),
+    'mở file trực tiếp thì không đăng ký');
+});
