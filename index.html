@@ -23,7 +23,7 @@ body{
   flex-direction:column;
   min-height:100vh;
 }
-#app{max-width:1100px; margin:0px auto; padding:10px;}
+#app{--chrome:156px; width:100%; max-width:1100px; margin:0px auto; padding:10px;}
 
 header{display:flex;flex-direction:column;gap:8px;align-items:center}
 h1{margin:0;font-size:20px}
@@ -60,16 +60,18 @@ main{display:flex;gap:12px;margin-top:0px}
 .result{
   z-index: 1;
   position: fixed;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   margin:0;
-  padding:57% 0 0 0;
-  border-radius:0px;
+  padding:20px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
   background-color: rgba(255,255,255,0.7);
   text-align:center
 }
+.result[hidden]{display:none}
 .result h2{margin:6px 0}
 .result button{
   font-size:16px;
@@ -84,18 +86,31 @@ main{display:flex;gap:12px;margin-top:0px}
 footer{margin-top:12px;text-align:center;color:#666;font-size:13px}
 
 /* SVG styling */
-svg{width:100%;max-width:1100px;height:auto;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+/* Board is 9:10; cap its width by the height left after the two timer rows
+   so the whole board and both clocks fit without scrolling. */
+svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
+    width:min(100%, calc((100dvh - var(--chrome)) * 0.9));
+    max-width:1100px; height:auto; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,0.08)}
 .piece{cursor:pointer}
 .piece .outer{stroke:#56342a;stroke-width:2}
 .piece text{font-weight:700;pointer-events:none;font-size:51px;font-family: 'DFKai-SB', 'FZKai-Z03', 'SimSun', serif;}
 .move-dot{pointer-events:none}
-.legal-move{fill:var(--highlight);stroke:transparent}
+.legal-move{fill:var(--highlight);stroke:transparent;pointer-events:none}
+.capture-ring{fill:none;stroke:var(--red);stroke-width:5;pointer-events:none}
 .last-move-line{stroke:rgba(238, 19, 19, 0.5);stroke-width:10;stroke-linecap:round}
 .selected-outline{stroke:rgba(50,120,200,0.85);stroke-width:4;fill:transparent}
 .captured{opacity:0.0;transition:opacity .3s}
 
 @media (max-width:900px){
   .sidebar{width:260px}
+}
+@media (max-width:560px){
+  #app{--chrome:124px; padding:6px}
+  .board-area{padding:4px}
+  .controls{gap:4px}
+  .controls button,.controls select{height:48px; margin:0 3px; padding:0 8px}
+  .timer{padding:6px 8px}
+  .timer div{font-size:16px}
 }
 
   </style>
@@ -479,8 +494,10 @@ function renderBoard(){
     svg.appendChild(create('line',{x1,y1,x2,y2, class:'last-move-line'}));
   }
 
-  // legal moves overlay
+  // legal moves overlay: dots for quiet moves; captures get a ring drawn
+  // after the pieces (below) so the target piece cannot hide it
   for(const m of legalMoves){
+    if(m.capture) continue;
     const cx = m.x*CELL + CELL/2, cy = m.y*CELL + CELL/2;
     const dot = create('circle',{cx,cy,r:24, class:'legal-move'});
     svg.appendChild(dot);
@@ -518,8 +535,12 @@ function renderBoard(){
   }
   svg.appendChild(piecesG);
 
-  // click on empty board to move to legal if chosen
-  svg.addEventListener('click', onBoardClick);
+  // capture rings on top of the pieces
+  for(const m of legalMoves){
+    if(!m.capture) continue;
+    const cx = m.x*CELL + CELL/2, cy = m.y*CELL + CELL/2;
+    svg.appendChild(create('circle',{cx,cy,r:53, class:'capture-ring'}));
+  }
 }
 
 function create(tag,attrs){
@@ -1122,6 +1143,9 @@ function applyTimeSelect(){
 timeSelect.addEventListener('change', applyTimeSelect);
 
 startBtn.addEventListener('click', toggleClock);
+
+// Board clicks are bound once here, not on every renderBoard() redraw
+svg.addEventListener('click', onBoardClick);
 
 resetBtn.addEventListener('click', ()=>{
   resetGame();
