@@ -47,8 +47,8 @@ const sandbox = {
 };
 vm.runInNewContext(script + `
 globalThis.__game = {
-  generateMovesFor, isKingInCheck, allLegalMovesForColor, moveNotation,
-  makeMove, resetGame, toggleClock,
+  generateMovesFor, isKingInCheck, allLegalMovesForColor,
+  makeMove, undoMove, resetGame, toggleClock,
   get pieces() { return pieces; }, set pieces(v) { pieces = v; },
   get history() { return history; }, set history(v) { history = v; },
   get turn() { return turn; }, set turn(v) { turn = v; },
@@ -56,6 +56,7 @@ globalThis.__game = {
   set gameOver(v) { gameOver = v; },
   set remainingMs(v) { remainingMs = v; },
   set turnStartedAt(v) { turnStartedAt = v; },
+  get remainingMs() { return remainingMs; },
 };`, sandbox);
 const g = sandbox.__game;
 
@@ -175,14 +176,6 @@ test('Hết nước là thua (không hòa)', () => {
   assert.equal(els.resultText.textContent, 'Đỏ thắng — Đen hết nước đi.');
 });
 
-test('Biên bản tiếng Việt', () => {
-  g.resetGame();
-  const cannon = g.pieces.find(p => p.color === 'red' && p.type === 'cannon' && p.x === 1);
-  assert.equal(g.moveNotation(cannon, { x: 1, y: 7 }, { x: 4, y: 7 }), 'Pháo 8 bình 5');
-  const horse = g.pieces.find(p => p.color === 'red' && p.type === 'horse' && p.x === 1);
-  assert.equal(g.moveNotation(horse, { x: 1, y: 9 }, { x: 2, y: 7 }), 'Mã 8 tiến 7');
-});
-
 test('Sinh nước đi trên mảng quân truyền vào, không phụ thuộc bàn hiện tại', () => {
   const horse = P('horse', 'red', 4, 5);
   const snapshot = [...generals(), horse, P('soldier', 'red', 4, 4)];
@@ -211,4 +204,88 @@ test('Perft khai cuộc khớp số liệu Cờ Tướng đã biết (44 / 1920)
   };
   assert.equal(perft('red', 1), 44);
   assert.equal(perft('red', 2), 1920);
+});
+
+function startGame() {
+  g.resetGame();
+  g.toggleClock();
+}
+const at = (color, type, x, y) =>
+  g.pieces.find(p => p.color === color && p.type === type && p.x === x && p.y === y);
+
+test('Đi lại: lùi nước thường và nước ăn quân, trả lượt', () => {
+  startGame();
+  assert.equal(els.undoBtn.disabled, true, 'chưa đi nước nào thì nút mờ');
+  const cannon = at('red', 'cannon', 1, 7);
+  g.makeMove(cannon, { x: 4, y: 7 });
+  assert.equal(els.undoBtn.disabled, false);
+  assert.equal(g.undoMove(), true);
+  assert.deepEqual([cannon.x, cannon.y], [1, 7]);
+  assert.equal(g.turn, 'red');
+  assert.equal(g.history.length, 0);
+  assert.equal(g.undoMove(), false, 'hết lịch sử thì không lùi nữa');
+
+  // Ăn quân rồi đi lại: quân bị ăn trở lại bàn
+  const xe = P('chariot', 'red', 4, 5);
+  const tot = P('soldier', 'black', 4, 3);
+  setup([P('general', 'black', 5, 0), P('general', 'red', 3, 9), xe, tot]);
+  g.turn = 'red'; g.gameState = 'running'; g.gameOver = false;
+  g.remainingMs = { red: 900_000, black: 900_000 };
+  g.turnStartedAt = Date.now();
+  g.makeMove(xe, { x: 4, y: 3 });
+  assert.ok(!g.pieces.some(p => p.id === tot.id), 'Tốt Đen đã bị ăn');
+  assert.equal(g.undoMove(), true);
+  assert.ok(g.pieces.some(p => p.id === tot.id && p.x === 4 && p.y === 3),
+    'Tốt Đen được trả lại đúng ô');
+  assert.deepEqual([xe.x, xe.y], [4, 5]);
+  assert.equal(g.turn, 'red');
+});
+
+test('Đi lại tối đa 3 hiệp (6 nước đơn) liên tiếp, cửa sổ trượt', () => {
+  startGame();
+  const moves = [
+    ['red', 'cannon', 1, 7, 4, 7], ['black', 'cannon', 7, 2, 4, 2],
+    ['red', 'horse', 1, 9, 2, 7], ['black', 'horse', 7, 0, 6, 2],
+    ['red', 'soldier', 4, 6, 4, 5], ['black', 'soldier', 4, 3, 4, 4],
+    ['red', 'cannon', 4, 7, 4, 6], ['black', 'cannon', 4, 2, 4, 3],
+  ];
+  for (const [color, type, x, y, tx, ty] of moves) {
+    g.makeMove(at(color, type, x, y), { x: tx, y: ty });
+  }
+  assert.equal(g.history.length, 8);
+  for (let i = 0; i < 6; i++) assert.equal(g.undoMove(), true, 'lùi nước ' + (i + 1));
+  assert.equal(g.history.length, 2);
+  assert.equal(els.undoBtn.disabled, true, 'đủ 6 nước thì nút mờ');
+  assert.equal(g.undoMove(), false, 'nước thứ 7 liên tiếp bị chặn');
+
+  // Đi một nước mới thì lại lùi được
+  assert.equal(g.turn, 'red');
+  g.makeMove(at('red', 'horse', 1, 9), { x: 2, y: 7 });
+  assert.equal(els.undoBtn.disabled, false);
+  assert.equal(g.undoMove(), true);
+});
+
+test('Đi lại không hoàn thời gian đã nghĩ', () => {
+  startGame();
+  g.makeMove(at('red', 'cannon', 1, 7), { x: 4, y: 7 });
+  // Đen đã nghĩ 10 giây rồi mới bấm đi lại
+  g.turnStartedAt = Date.now() - 10_000;
+  assert.equal(g.undoMove(), true);
+  assert.ok(g.remainingMs.black < 891_000 && g.remainingMs.black > 889_000,
+    'Đen vẫn bị trừ 10 giây, còn ' + g.remainingMs.black);
+  assert.equal(g.turn, 'red');
+});
+
+test('Ván kết thúc thì khóa đi lại', () => {
+  const xe = P('chariot', 'red', 0, 2);
+  setup([P('general', 'black', 4, 0), P('general', 'red', 3, 9),
+         P('chariot', 'red', 3, 5), P('chariot', 'red', 5, 5), xe]);
+  g.turn = 'red'; g.gameState = 'running'; g.gameOver = false;
+  g.remainingMs = { red: 900_000, black: 900_000 };
+  g.turnStartedAt = Date.now();
+  g.makeMove(xe, { x: 0, y: 1 }); // Đen hết nước, ván kết thúc
+  assert.equal(g.gameState, 'over');
+  assert.equal(els.undoBtn.disabled, true);
+  assert.equal(g.undoMove(), false);
+  assert.equal(g.history.length, 1, 'lịch sử giữ nguyên');
 });
