@@ -47,15 +47,21 @@ h1{margin:0;font-size:20px}
 }
 .controls button:hover{background:#f0f0f0}
 
-main{display:flex;gap:12px;margin-top:0px}
-.board-area{flex:1;display:flex;justify-content:center;align-items:center;padding:8px}
-.sidebar{display:none; width:320px;background:#fff;padding:12px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.06)}
-.status{margin-bottom:8px}
+main{display:flex;gap:12px;margin-top:0px;align-items:flex-start}
+.board-area{flex:1;display:flex;justify-content:center;align-items:center;padding:8px;min-width:0}
+.sidebar{width:300px;flex:none;background:#fff;padding:12px;border-radius:8px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.06);
+  max-height:calc(100dvh - var(--chrome));overflow:auto}
+.status{margin-bottom:8px;line-height:1.55}
 #turnIndicator{font-weight:700;color:var(--red)}
-.check-indicator{margin-top:6px;color:var(--red);font-weight:700}
-.moves{max-height:520px;overflow:auto}
+.check-indicator{color:var(--red);font-weight:700}
+.last-move{color:#555}
+.captured-row{font-size:15px}
+.captured-row .glyphs{letter-spacing:2px}
+#capturedByRed{color:var(--black)}
+#capturedByBlack{color:var(--red)}
 .moves h3{margin:8px 0}
-.moves ol{padding-left:18px;margin:0}
+.moves ol{padding-left:26px;margin:0;line-height:1.6}
 
 .result{
   z-index: 1;
@@ -102,10 +108,16 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
 .captured{opacity:0.0;transition:opacity .3s}
 
 @media (max-width:900px){
-  .sidebar{width:260px}
+  /* Compact status bar under the board; the board shrinks by its height
+     (via --chrome) so board, status and both clocks still fit. */
+  #app{--chrome:228px}
+  main{flex-direction:column;align-items:stretch}
+  .sidebar{width:auto;max-height:none;overflow:visible;padding:8px 12px}
+  .status{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;margin:0}
+  .moves{display:none}
 }
 @media (max-width:560px){
-  #app{--chrome:124px; padding:6px}
+  #app{--chrome:196px; padding:6px}
   .board-area{padding:4px}
   .controls{gap:4px}
   .controls button,.controls select{height:48px; margin:0 3px; padding:0 8px}
@@ -133,12 +145,15 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
 
       <aside class="sidebar">
         <div class="status">
-          <div>Lượt hiện tại: <span id="turnIndicator" style="color: var(--red);">Đỏ</span></div>
-          <div id="checkIndicator" class="check-indicator"></div>
+          <div><span id="turnIndicator">Chưa bắt đầu — Đỏ đi trước</span>
+            <span id="checkIndicator" class="check-indicator"></span></div>
+          <div id="lastMove" class="last-move">Chưa đi nước nào</div>
+          <div class="captured-row">Đỏ ăn: <span id="capturedByRed" class="glyphs">—</span></div>
+          <div class="captured-row">Đen ăn: <span id="capturedByBlack" class="glyphs">—</span></div>
         </div>
 
         <div class="moves">
-          <h3>Danh sách nước đi</h3>
+          <h3>Biên bản</h3>
           <ol id="movesList"></ol>
         </div>
       </aside>
@@ -348,6 +363,9 @@ svg.setAttribute('height', SVG_H);
 const turnIndicator = byId('turnIndicator');
 const checkIndicator = byId('checkIndicator');
 const movesList = byId('movesList');
+const lastMoveEl = byId('lastMove');
+const capturedByRedEl = byId('capturedByRed');
+const capturedByBlackEl = byId('capturedByBlack');
 const redTimeEl = byId('redTime');
 const blackTimeEl = byId('blackTime');
 const timeSelect = byId('timeSelect');
@@ -961,8 +979,11 @@ function makeMove(piece, to){
     Sound.move(to.x);
   }
   const from = {x:p.x,y:p.y};
+  const notation = moveNotation(p, from, to);
   p.x = to.x; p.y = to.y;
-  history.push({pieceId:p.id, type:p.type, color:p.color, from, to, captured: target ? target.type : null});
+  history.push({pieceId:p.id, type:p.type, color:p.color, from, to, notation,
+                captured: target ? target.type : null,
+                capturedColor: target ? target.color : null});
   selectedPiece = null; legalMoves = [];
   renderBoard();
   renderMovesList();
@@ -992,27 +1013,72 @@ function makeMove(piece, to){
   updateTimersDisplay();
 }
 
-function renderMovesList(){
-  movesList.innerHTML = '';
-  for(let i=0;i<history.length;i++){
-    const h = history[i];
-    const li = document.createElement('li');
-    li.textContent = `${i+1}. ${h.color === 'red' ? '红' : '黑'} ${h.type} ${coordToString(h.from)} → ${coordToString(h.to)}${h.captured ? ' (吃 '+h.captured+')' : ''}`;
-    movesList.appendChild(li);
+const pieceNames = {
+  general:'Tướng', advisor:'Sĩ', elephant:'Tượng', horse:'Mã',
+  chariot:'Xe', cannon:'Pháo', soldier:'Tốt'
+};
+
+// Vietnamese Xiangqi notation, e.g. Pháo 8 bình 5, Mã 8 tiến 7, Xe 9 tiến 4.
+// Files are numbered 1-9 from each player's own right-hand side.
+// Must be called before the piece leaves its starting square, so that
+// same-type pieces sharing a file can be told apart (trước/giữa/sau).
+function moveNotation(piece, from, to){
+  const fileOf = x => piece.color === 'red' ? 9 - x : x + 1;
+  const forward = piece.color === 'red' ? -1 : 1;
+  const dy = (to.y - from.y) * forward; // >0 tiến, <0 thoái, 0 bình
+  const direction = dy > 0 ? 'tiến' : dy < 0 ? 'thoái' : 'bình';
+  // Diagonal movers name the destination file; straight movers moving
+  // vertically name the number of steps.
+  const diagonal = ['horse','advisor','elephant'].includes(piece.type);
+  const dest = (diagonal || dy === 0) ? fileOf(to.x) : Math.abs(to.y - from.y);
+
+  const sameFile = pieces
+    .filter(q => q.color === piece.color && q.type === piece.type && q.x === from.x)
+    .sort((a,b) => piece.color === 'red' ? a.y - b.y : b.y - a.y); // front first
+  if(sameFile.length > 1){
+    const rank = sameFile.findIndex(q => q.id === piece.id);
+    const label = sameFile.length === 2
+      ? (rank === 0 ? 'trước' : 'sau')
+      : (rank === 0 ? 'trước' : rank === sameFile.length - 1 ? 'sau' : 'giữa');
+    return `${pieceNames[piece.type]} ${label} ${direction} ${dest}`;
   }
+  return `${pieceNames[piece.type]} ${fileOf(from.x)} ${direction} ${dest}`;
 }
 
-function coordToString(pos){
-  // simple notation col-row (1-based)
-  return `(${pos.x+1},${pos.y+1})`;
+function renderMovesList(){
+  movesList.innerHTML = '';
+  // One line per round: Red's move, then Black's
+  for(let i = 0; i < history.length; i += 2){
+    const li = document.createElement('li');
+    const red = history[i], black = history[i + 1];
+    li.textContent = black ? `${red.notation}  —  ${black.notation}` : red.notation;
+    movesList.appendChild(li);
+  }
+  if(movesList.lastChild && movesList.lastChild.scrollIntoView){
+    movesList.lastChild.scrollIntoView({block:'nearest'});
+  }
+  const last = history[history.length - 1];
+  lastMoveEl.textContent = last
+    ? `Nước vừa đi: ${colorName(last.color)} ${last.notation}` +
+      (last.captured ? `, ăn ${pieceNames[last.captured]}` : '')
+    : 'Chưa đi nước nào';
+  const glyphsFor = color => history
+    .filter(h => h.color === color && h.captured)
+    .map(h => labels[h.capturedColor][h.captured])
+    .join(' ');
+  capturedByRedEl.textContent = glyphsFor('red') || '—';
+  capturedByBlackEl.textContent = glyphsFor('black') || '—';
 }
 
 function updateTurnUI(){
-  turnIndicator.textContent = (turn==='red') ? 'Đỏ' : 'Đen';
+  turnIndicator.textContent =
+    gameState === 'idle' ? 'Chưa bắt đầu — Đỏ đi trước' :
+    gameState === 'paused' ? `Tạm dừng — lượt ${colorName(turn)}` :
+    gameState === 'over' ? 'Ván đã kết thúc' :
+    `Lượt ${colorName(turn)}`;
   turnIndicator.style.color = (turn==='red') ? 'var(--red)' : 'var(--black)';
-  // check status
-  const inCheck = isKingInCheck(turn);
-  checkIndicator.textContent = inCheck ? (turn==='red' ? 'Đỏ đang bị chiếu!' : 'Đen đang bị chiếu!') : '';
+  const inCheck = gameState !== 'over' && isKingInCheck(turn);
+  checkIndicator.textContent = inCheck ? `${colorName(turn)} đang bị chiếu!` : '';
 }
 
 // ---------- Timer functions ----------
@@ -1042,6 +1108,7 @@ function startClock(){
   stopClockInterval();
   clockInterval = setInterval(updateClock, 250);
   updateClockControls();
+  updateTurnUI();
   updateTimersDisplay();
 }
 
@@ -1052,6 +1119,7 @@ function pauseClock(){
   turnStartedAt = null;
   stopClockInterval();
   updateClockControls();
+  updateTurnUI();
   updateTimersDisplay();
 }
 
@@ -1117,6 +1185,7 @@ function endGame(text){
   turnStartedAt = null;
   stopClockInterval();
   updateClockControls();
+  updateTurnUI();
   resultText.textContent = text;
   resultBox.hidden = false;
 }
