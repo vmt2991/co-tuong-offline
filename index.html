@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<!-- saved from url=(0044)https://purple-spider.static.domains/xiangqi -->
+<html lang="vi"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cờ Tướng (Offline)</title>
+  <style>
+:root{
+  --bg:#646464;
+  --board:#fff1d6;
+  --line:#9b6b2a;
+  --red:#c62828;
+  --black:#222;
+  --accent:#f2c94c;
+  --highlight: rgba(60,160,80,0.35);
+}
+
+*{box-sizing:border-box;font-family: "Noto Sans", "Arial", sans-serif}
+body{
+  margin:0;
+  background:var(--bg);
+  color:#111;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+}
+#app{max-width:1100px; margin:0px auto; padding:10px;}
+
+header{display:flex;flex-direction:column;gap:8px;align-items:center}
+h1{margin:0;font-size:20px}
+.timers{display:flex;align-items:start;gap:12px;width:100%;justify-content:space-between}
+.timer{background:#fff;padding:8px 12px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.08);text-align:center}
+.timer .label{font-size:12px;color:#555}
+.timer div{font-size:19px;font-weight:700}
+.black-timer{transform: rotate(180deg);}
+.controls{display:flex;gap:10px}
+.controls button,select {
+  height: 58px;
+  font-size:12px;
+  font-weight: bold;
+  color:#111;
+  margin:0 8px;
+  padding:0px 12px;
+  border-radius:6px;
+  border:1px solid #ccc;
+  background:#fff;
+  cursor:pointer
+}
+.controls button:hover{background:#f0f0f0}
+
+main{display:flex;gap:12px;margin-top:0px}
+.board-area{flex:1;display:flex;justify-content:center;align-items:center;padding:8px}
+.sidebar{display:none; width:320px;background:#fff;padding:12px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.06)}
+.status{margin-bottom:8px}
+#turnIndicator{font-weight:700;color:var(--red)}
+.check-indicator{margin-top:6px;color:var(--red);font-weight:700}
+.moves{max-height:520px;overflow:auto}
+.moves h3{margin:8px 0}
+.moves ol{padding-left:18px;margin:0}
+
+.result{
+  /* display: none; */
+  z-index: 1;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin:0;
+  padding:57% 0 0 0;
+  border-radius:0px;
+  background-color: rgba(255,255,255,0.7);
+  text-align:center
+}
+.result h2{margin:6px 0}
+.result button{
+  font-size:16px;
+  font-weight:700;
+  padding:8px 16px;
+  border-radius:6px;
+  border:1px solid #ccc;
+  background:#fff;
+  cursor:pointer
+}
+
+footer{margin-top:12px;text-align:center;color:#666;font-size:13px}
+
+/* SVG styling */
+svg{width:100%;max-width:1100px;height:auto;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+.piece{cursor:pointer}
+.piece .outer{stroke:#56342a;stroke-width:2}
+.piece text{font-weight:700;pointer-events:none;font-size:51px;font-family: 'DFKai-SB', 'FZKai-Z03', 'SimSun', serif;}
+.move-dot{pointer-events:none}
+.legal-move{fill:var(--highlight);stroke:transparent}
+.last-move-line{stroke:rgba(238, 19, 19, 0.5);stroke-width:10;stroke-linecap:round}
+.selected-outline{stroke:rgba(50,120,200,0.85);stroke-width:4;fill:transparent}
+.captured{opacity:0.0;transition:opacity .3s}
+
+@media (max-width:900px){
+  .sidebar{width:260px}
+}
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="timers">
+        <!-- <div class="timer red-timer">
+          <div class="label">Đỏ (先手)</div>
+          <div id="redTime">05:00</div>
+        </div>
+        <div class="controls">
+          <button id="startBtn">Bắt đầu</button>
+          <button id="pauseBtn">Tạm dừng</button>
+          <button id="resetBtn">Làm mới</button>
+        </div> -->
+        <div class="timer black-timer">
+          <div class="label">Đen</div>
+          <div id="blackTime">15:00</div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="board-area">
+        <svg id="boardSvg" viewBox="0 0 990 1100" xmlns="http://www.w3.org/2000/svg" width="990" height="1100"><rect x="0" y="0" width="990" height="1100" fill="#f7e7c7" rx="12"></rect><g stroke="#b47a2b" stroke-width="2" fill="none"><line x1="55" y1="55" x2="55" y2="1045"></line><line x1="165" y1="55" x2="165" y2="495"></line><line x1="165" y1="605" x2="165" y2="1045"></line><line x1="275" y1="55" x2="275" y2="495"></line><line x1="275" y1="605" x2="275" y2="1045"></line><line x1="385" y1="55" x2="385" y2="495"></line><line x1="385" y1="605" x2="385" y2="1045"></line><line x1="495" y1="55" x2="495" y2="495"></line><line x1="495" y1="605" x2="495" y2="1045"></line><line x1="605" y1="55" x2="605" y2="495"></line><line x1="605" y1="605" x2="605" y2="1045"></line><line x1="715" y1="55" x2="715" y2="495"></line><line x1="715" y1="605" x2="715" y2="1045"></line><line x1="825" y1="55" x2="825" y2="495"></line><line x1="825" y1="605" x2="825" y2="1045"></line><line x1="935" y1="55" x2="935" y2="1045"></line><line x1="55" x2="935" y1="55" y2="55"></line><line x1="55" x2="935" y1="165" y2="165"></line><line x1="55" x2="935" y1="275" y2="275"></line><line x1="55" x2="935" y1="385" y2="385"></line><line x1="55" x2="935" y1="495" y2="495"></line><line x1="55" x2="935" y1="605" y2="605"></line><line x1="55" x2="935" y1="715" y2="715"></line><line x1="55" x2="935" y1="825" y2="825"></line><line x1="55" x2="935" y1="935" y2="935"></line><line x1="55" x2="935" y1="1045" y2="1045"></line></g><g stroke="#b47a2b" stroke-width="2"><line x1="385" y1="55" x2="605" y2="275"></line><line x1="605" y1="55" x2="385" y2="275"></line><line x1="385" y1="825" x2="605" y2="1045"></line><line x1="605" y1="825" x2="385" y2="1045"></line></g><text x="495" y="550" text-anchor="middle" font-size="31" fill="#b47a2b" font-weight="700" dominant-baseline="middle">※　Muốn Đi Riêng　　Thì Đi Một Mình　※</text><g><g transform="translate(55,55)" class="piece" data-id="1249edz"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">車</text></g><g transform="translate(165,55)" class="piece" data-id="j3b37pz"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">馬</text></g><g transform="translate(275,55)" class="piece" data-id="gifk38j"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">象</text></g><g transform="translate(385,55)" class="piece" data-id="j7vzncj"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">士</text></g><g transform="translate(495,55)" class="piece" data-id="jie805e"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">將</text></g><g transform="translate(605,55)" class="piece" data-id="z8zp45j"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">士</text></g><g transform="translate(715,55)" class="piece" data-id="obyy7cm"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">象</text></g><g transform="translate(825,55)" class="piece" data-id="lyovxnp"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">馬</text></g><g transform="translate(935,55)" class="piece" data-id="ib7n4ng"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">車</text></g><g transform="translate(165,275)" class="piece" data-id="1fy5jtv"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">砲</text></g><g transform="translate(825,275)" class="piece" data-id="xtp48k8"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">砲</text></g><g transform="translate(55,385)" class="piece" data-id="on2aih8"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(275,385)" class="piece" data-id="rz0xx2g"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(495,385)" class="piece" data-id="02fftzg"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(715,385)" class="piece" data-id="41x32bl"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(935,385)" class="piece" data-id="9xynwxr"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(55,1045)" class="piece" data-id="plbkb3x"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">俥</text></g><g transform="translate(165,1045)" class="piece" data-id="jer3oje"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">傌</text></g><g transform="translate(275,1045)" class="piece" data-id="j9fxkfp"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">相</text></g><g transform="translate(385,1045)" class="piece" data-id="hzokmtb"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">仕</text></g><g transform="translate(495,1045)" class="piece" data-id="367g45x"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">帥</text></g><g transform="translate(605,1045)" class="piece" data-id="ylqw2gh"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">仕</text></g><g transform="translate(715,1045)" class="piece" data-id="8r8c5nk"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">相</text></g><g transform="translate(825,1045)" class="piece" data-id="8beb87m"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">傌</text></g><g transform="translate(935,1045)" class="piece" data-id="yg4tq7b"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">俥</text></g><g transform="translate(165,825)" class="piece" data-id="tsnajgo"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">炮</text></g><g transform="translate(825,825)" class="piece" data-id="r97e8i0"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">炮</text></g><g transform="translate(55,715)" class="piece" data-id="41c7nok"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(275,715)" class="piece" data-id="efa1sic"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(495,715)" class="piece" data-id="jgpi8eb"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(715,715)" class="piece" data-id="zpkcrdy"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(935,715)" class="piece" data-id="gi5raw7"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g></g></svg>
+      </section>
+
+      <aside class="sidebar">
+        <div class="status">
+          <div>Lượt hiện tại: <span id="turnIndicator" style="color: var(--red);">Đỏ</span></div>
+          <div id="checkIndicator" class="check-indicator"></div>
+        </div>
+
+        <div class="moves">
+          <h3>Danh sách nước đi</h3>
+          <ol id="movesList"></ol>
+        </div>
+      </aside>
+    </main>
+
+    <header>
+      <div class="timers">
+        <div class="controls">
+          <select id="timeSelect">
+            <option value="15">15:00</option>
+            <option value="20">20:00</option>
+            <option value="25">25:00</option>
+            <option value="30">30:00</option>
+            <option value="35">35:00</option>
+            <option value="40">40:00</option>
+          </select>
+          <button id="startBtn">Bắt đầu</button>
+          <!-- <button id="pauseBtn">Tạm dừng</button> -->
+          <button id="resetBtn">Làm mới</button>
+        </div>
+        <div class="timer red-timer">
+          <div class="label">Đỏ (先手)</div>
+          <div id="redTime">15:00</div>
+        </div>
+        <!-- <div class="timer black-timer">
+          <div class="label">Đen</div>
+          <div id="blackTime">05:00</div>
+        </div> -->
+      </div>
+    </header>
+
+    <!-- <footer>
+      <small>Luật di chuyển chuẩn cơ bản: 帅/将、仕/士、相/象、马、车、炮、兵/卒. Hỗ trợ chiếu (check) & chiếu hết (checkmate).</small>
+    </footer> -->
+
+    <div class="result" id="resultBox" hidden="">
+      <h2 id="resultText"></h2>
+      <button id="newGameBtn">Chơi lại</button>
+    </div>
+  </div>
+
+  <script>
+// script.js
+// Cờ Tướng (Xiàngqí) — Offline
+// Author: ChatGPT (cơ bản, đầy đủ di chuyển và check/checkmate)
+
+// CONFIG
+const CELL = 110;           // size per cell in SVG coordinates
+const COLS = 9, ROWS = 10;
+const SVG_W = CELL * COLS, SVG_H = CELL * ROWS;
+let startTimeSec = 15 * 60; // default 15 minutes per side
+
+// Utility
+const byId = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- Board & Pieces Representation ----------
+ We'll represent the board as array of piece objects:
+ {id, type, color, x, y}
+ types: 'general','advisor','elephant','horse','chariot','cannon','soldier'
+ color: 'red' or 'black'
+ x: col 0..8, y: row 0..9
+ Red is at bottom (rows 9..7), moves upward (y--). Black at top, moves downward (y++).
+*/
+
+// initial setup
+let pieces = [];
+let selectedPiece = null;
+let legalMoves = []; // [{x,y, capture:pieceId?}]
+let history = [];
+let turn = 'red'; // red starts
+let running = false;
+let timers = { red: startTimeSec, black: startTimeSec, interval: null };
+let gameOver = false;
+
+// Sounds
+const sounds = {
+  gong: new Audio('sounds/gong-game-start-end.mp3'),
+  move: new Audio('sounds/move.mp3'),
+  capture: new Audio('sounds/capture.mp3'),
+  timer: new Audio('sounds/timer.mp3'),
+  check: new Audio('sounds/king-in-check.mp3')
+};
+
+// iOS/Safari cần playsInline
+Object.values(sounds).forEach(a => a.playsInline = true);
+
+// SVG and UI
+const svg = document.getElementById('boardSvg');
+svg.setAttribute('viewBox', `0 0 ${SVG_W} ${SVG_H}`);
+svg.setAttribute('width', SVG_W);
+svg.setAttribute('height', SVG_H);
+
+const turnIndicator = byId('turnIndicator');
+const checkIndicator = byId('checkIndicator');
+const movesList = byId('movesList');
+const redTimeEl = byId('redTime');
+const blackTimeEl = byId('blackTime');
+const timeSelect = byId('timeSelect');
+const startBtn = byId('startBtn');
+// const pauseBtn = byId('pauseBtn');
+const resetBtn = byId('resetBtn');
+const resultBox = byId('resultBox');
+const resultText = byId('resultText');
+const newGameBtn = byId('newGameBtn');
+
+// Chinese labels for pieces
+const labels = {
+  red: {
+    general: '帥', advisor: '仕', elephant: '相',
+    horse: '傌', chariot: '俥', cannon: '炮', soldier: '兵'
+  },
+  black: {
+    general: '將', advisor: '士', elephant: '象',
+    horse: '馬', chariot: '車', cannon: '砲', soldier: '卒'
+  }
+};
+
+// ---------- Initialize game ----------
+function resetGame(){
+  pieces = [];
+  history = [];
+  selectedPiece = null;
+  legalMoves = [];
+  turn = 'red';
+  gameOver = false;
+  timers.red = startTimeSec;
+  timers.black = startTimeSec;
+  stopClock();
+  updateTimersDisplay();
+  hideResult();
+
+  // Setup standard initial positions
+  const add = (type, color, x, y) => pieces.push({ id: idGen(), type, color, x, y });
+
+  // Black (top)
+  add('chariot','black',0,0);
+  add('horse','black',1,0);
+  add('elephant','black',2,0);
+  add('advisor','black',3,0);
+  add('general','black',4,0);
+  add('advisor','black',5,0);
+  add('elephant','black',6,0);
+  add('horse','black',7,0);
+  add('chariot','black',8,0);
+  add('cannon','black',1,2);
+  add('cannon','black',7,2);
+  for(let i=0;i<9;i+=2) add('soldier','black',i,3);
+
+  // Red (bottom)
+  add('chariot','red',0,9);
+  add('horse','red',1,9);
+  add('elephant','red',2,9);
+  add('advisor','red',3,9);
+  add('general','red',4,9);
+  add('advisor','red',5,9);
+  add('elephant','red',6,9);
+  add('horse','red',7,9);
+  add('chariot','red',8,9);
+  add('cannon','red',1,7);
+  add('cannon','red',7,7);
+  for(let i=0;i<9;i+=2) add('soldier','red',i,6);
+
+  renderBoard();
+  updateTurnUI();
+  renderMovesList();
+}
+
+function idGen(){
+  return Math.random().toString(36).slice(2,9);
+}
+
+// ---------- Rendering ----------
+function renderBoard(){
+  // clear
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+  // background
+  const bg = create('rect',{x:0,y:0,width:SVG_W,height:SVG_H,fill:'#f7e7c7',rx:12});
+  svg.appendChild(bg);
+
+  // grid lines
+  const g = create('g',{stroke:'#b47a2b', 'stroke-width':2, fill:'none'});
+  // vertical lines
+  for(let c=0;c<COLS;c++){
+    const x = c*CELL + CELL/2;
+    const y1 = CELL/2;
+    // const y2 = SVG_H - CELL/2;
+    const y2 = 4*CELL + CELL/2; // to river
+    // vertical lines are continuous except river zone? Traditional draws with gap between row 4 and 5 (river) for inner verticals.
+    // const line = create('line',{x1:x,y1:y1,x2:x,y2:y2});
+    // g.appendChild(line);
+
+    const y3 = 5*CELL + CELL/2;
+    const y4 = SVG_H - CELL/2;
+    if(c===0 || c===8){
+      // outermost verticals continuous
+      const line2 = create('line',{x1:x,y1:y1,x2:x,y2:y4});
+      g.appendChild(line2);
+    } else {
+      // inner verticals separate segments
+      const line1 = create('line',{x1:x,y1:y1,x2:x,y2:y2});
+      g.appendChild(line1);
+      const line2 = create('line',{x1:x,y1:y3,x2:x,y2:y4});
+      g.appendChild(line2);
+    }
+  }
+  // horizontal lines
+  for(let r=0;r<ROWS;r++){
+    const y = r*CELL + CELL/2;
+    const x1 = CELL/2, x2 = SVG_W - CELL/2;
+    const line = create('line',{x1,x2,y1:y,y2:y});
+    g.appendChild(line);
+  }
+  svg.appendChild(g);
+
+  // palace diagonals
+  const palace = create('g',{stroke:'#b47a2b','stroke-width':2});
+  // black palace at top (cols 3-5 rows 0-2)
+  palace.appendChild(create('line',{x1:(3*CELL+CELL/2),y1:(0*CELL+CELL/2),x2:(5*CELL+CELL/2),y2:(2*CELL+CELL/2)}));
+  palace.appendChild(create('line',{x1:(5*CELL+CELL/2),y1:(0*CELL+CELL/2),x2:(3*CELL+CELL/2),y2:(2*CELL+CELL/2)}));
+  // red palace bottom
+  palace.appendChild(create('line',{x1:(3*CELL+CELL/2),y1:(7*CELL+CELL/2),x2:(5*CELL+CELL/2),y2:(9*CELL+CELL/2)}));
+  palace.appendChild(create('line',{x1:(5*CELL+CELL/2),y1:(7*CELL+CELL/2),x2:(3*CELL+CELL/2),y2:(9*CELL+CELL/2)}));
+  svg.appendChild(palace);
+
+  // river label
+  const riverText = create('text', {
+    x: SVG_W/2, y: (4.5*CELL + CELL/2),
+    'text-anchor':'middle', 'font-size':31, fill:'#b47a2b', 'font-weight':700, 'dominant-baseline':'middle'
+  });
+//   riverText.textContent = '※　飛將棋 — Cờ Tướng (Offline)　※';
+  riverText.textContent = '※　Muốn Đi Riêng　　Thì Đi Một Mình　※';
+  svg.appendChild(riverText);
+
+  // render last move highlight
+  if(history.length){
+    const last = history[history.length-1];
+    const x1 = last.from.x*CELL + CELL/2, y1 = last.from.y*CELL + CELL/2;
+    const x2 = last.to.x*CELL + CELL/2, y2 = last.to.y*CELL + CELL/2;
+    svg.appendChild(create('line',{x1,y1,x2,y2, class:'last-move-line'}));
+  }
+
+  // legal moves overlay
+  for(const m of legalMoves){
+    const cx = m.x*CELL + CELL/2, cy = m.y*CELL + CELL/2;
+    const dot = create('circle',{cx,cy,r:24, class:'legal-move'});
+    svg.appendChild(dot);
+  }
+
+  // pieces
+  const piecesG = create('g',{});
+  // sort to draw black below red? We'll draw black first then red so red appears top
+  const sorted = pieces.slice().sort((a,b)=> (a.color===b.color)?0:(a.color==='black'? -1:1));
+  for(const p of sorted){
+    const x = p.x*CELL + CELL/2, y = p.y*CELL + CELL/2;
+    const pieceG = create('g',{transform:`translate(${x},${y})`, class:'piece', 'data-id':p.id});
+    // outer circle
+    const outer = create('circle',{cx:0,cy:0,r:49, fill:'#986b41', stroke:'#56342a','class':'outer'});
+    // inner fill by color
+    const fill = create('circle',{cx:0,cy:0,r:41, fill: p.color==='red' ? '#ded7e7' : '#d7ba89', stroke:'transparent'});
+
+    pieceG.appendChild(outer);
+    pieceG.appendChild(fill);
+    // text
+    const txt = create('text',{x:0,y:19,'text-anchor':'middle','font-size':51, fill:p.color==='red'? 'var(--red)': 'var(--black)', 'style':p.color==='red'? 'transform:rotate(0deg)': 'transform:rotate(180deg)'});
+    txt.textContent = labels[p.color][p.type];
+    pieceG.appendChild(txt);
+
+    // selection outline
+    if(selectedPiece && selectedPiece.id === p.id){
+      pieceG.appendChild(create('circle',{cx:0,cy:0,r:40,class:'selected-outline'}));
+    }
+
+    pieceG.addEventListener('click',e=>{
+      onPieceClick(p);
+      e.stopPropagation();
+    });
+    piecesG.appendChild(pieceG);
+  }
+  svg.appendChild(piecesG);
+
+  // click on empty board to move to legal if chosen
+  svg.addEventListener('click', onBoardClick);
+}
+
+function create(tag,attrs){
+  const el = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  if(attrs) for(const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+
+// ---------- Game logic: move generation ----------
+function occupiedAt(x,y){
+  return pieces.find(p => p.x===x && p.y===y);
+}
+
+function inBounds(x,y){
+  return x>=0 && x<COLS && y>=0 && y<ROWS;
+}
+
+function isSameColor(a,b){
+  return a && b && a.color === b.color;
+}
+
+function generateMovesFor(piece){
+  const moves = [];
+  const x = piece.x, y = piece.y;
+  const color = piece.color;
+
+  const pushIf = (nx,ny,canCapture=true)=>{
+    if(!inBounds(nx,ny)) return;
+    const occ = occupiedAt(nx,ny);
+    if(!occ){
+      moves.push({x:nx,y:ny});
+    } else if(occ.color !== color && canCapture){
+      moves.push({x:nx,y:ny, capture:occ.id});
+    }
+  };
+
+  switch(piece.type){
+    case 'general':{
+      // orth within palace
+      const palaceX = [3,4,5];
+      const palaceY = (color==='red') ? [7,8,9] : [0,1,2];
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for(const d of dirs) {
+        const nx = x + d[0], ny = y + d[1];
+        if(palaceX.includes(nx) && palaceY.includes(ny)) pushIf(nx,ny);
+      }
+      // face-to-face capture: if on same file and no pieces between, can capture opposing general
+      const oppGeneral = pieces.find(p=>p.type==='general' && p.color!==color);
+      if(oppGeneral && oppGeneral.x === x){
+        const step = oppGeneral.y > y ? 1 : -1;
+        let blocked=false;
+        for(let yy=y+step; yy!==oppGeneral.y; yy+=step){
+          if(occupiedAt(x,yy)){ blocked=true; break;}
+        }
+        if(!blocked) moves.push({x:oppGeneral.x,y:oppGeneral.y, capture:oppGeneral.id});
+      }
+      break;
+    }
+    case 'advisor':{
+      // diagonal within palace one step
+      const deltas = [[1,1],[1,-1],[-1,1],[-1,-1]];
+      const palaceX = [3,4,5];
+      const palaceY = (color==='red') ? [7,8,9] : [0,1,2];
+      for(const d of deltas){
+        const nx=x+d[0], ny=y+d[1];
+        if(palaceX.includes(nx) && palaceY.includes(ny)) pushIf(nx,ny);
+      }
+      break;
+    }
+    case 'elephant':{
+      // 2 points diagonally, cannot cross river
+      const deltas = [[2,2],[2,-2],[-2,2],[-2,-2]];
+      for(const d of deltas){
+        const nx=x+d[0], ny=y+d[1];
+        const mx = x + d[0]/2, my = y + d[1]/2; // midpoint block
+        if(!inBounds(nx,ny)) continue;
+        // river check
+        if(color==='red' && ny < 5) continue; // red can't cross to rows 0-4
+        if(color==='black' && ny > 4) continue; // black can't cross to rows 5-9
+        if(occupiedAt(mx,my)) continue;
+        pushIf(nx,ny);
+      }
+      break;
+    }
+    case 'horse':{
+      // horse: one orth then one diag; blocked if adjacent orth occupied
+      const candidates = [
+        {leg:[0,1], dest:[1,2]},
+        {leg:[0,1], dest:[-1,2]},
+        {leg:[0,-1], dest:[1,-2]},
+        {leg:[0,-1], dest:[-1,-2]},
+        {leg:[1,0], dest:[2,1]},
+        {leg:[1,0], dest:[2,-1]},
+        {leg:[-1,0], dest:[-2,1]},
+        {leg:[-1,0], dest:[-2,-1]},
+      ];
+      for(const c of candidates){
+        const legx = x + c.leg[0], legy = y + c.leg[1];
+        const nx = x + c.dest[0], ny = y + c.dest[1];
+        if(!inBounds(nx,ny)) continue;
+        if(occupiedAt(legx,legy)) continue;
+        pushIf(nx,ny);
+      }
+      break;
+    }
+    case 'chariot':{
+      // rook moves
+      // four directions until blocked
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for(const d of dirs){
+        let nx=x+d[0], ny=y+d[1];
+        while(inBounds(nx,ny)){
+          const occ = occupiedAt(nx,ny);
+          if(!occ){
+            moves.push({x:nx,y:ny});
+          } else {
+            if(occ.color !== color) moves.push({x:nx,y:ny,capture:occ.id});
+            break;
+          }
+          nx+=d[0]; ny+=d[1];
+        }
+      }
+      break;
+    }
+    case 'cannon':{
+      // moves like chariot (non-capture), capture requires exactly one piece between shooter and target
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for(const d of dirs){
+        let nx=x+d[0], ny=y+d[1];
+        // non-capture moves until first blocked
+        while(inBounds(nx,ny) && !occupiedAt(nx,ny)){
+          moves.push({x:nx,y:ny});
+          nx+=d[0]; ny+=d[1];
+        }
+        // if first blocked found, we look for a capture beyond exactly one screen
+        if(inBounds(nx,ny) && occupiedAt(nx,ny)){
+          // move to next squares to find a capture (must skip over exactly the blocking piece)
+          let nx2 = nx + d[0], ny2 = ny + d[1];
+          while(inBounds(nx2,ny2)){
+            const occ2 = occupiedAt(nx2,ny2);
+            if(occ2){
+              if(occ2.color !== color) moves.push({x:nx2,y:ny2,capture:occ2.id});
+              break;
+            }
+            nx2+=d[0]; ny2+=d[1];
+          }
+        }
+      }
+      break;
+    }
+    case 'soldier':{
+      // red forward: y-1; black forward y+1
+      const forward = (color==='red') ? -1 : 1;
+      const fx = x, fy = y + forward;
+      if(inBounds(fx,fy)) pushIf(fx,fy);
+      // after crossing river, can move left/right
+      const crossed = (color==='red') ? (y <= 4) : (y >= 5); // if red y <=4 has crossed (since red starts bottom)
+      if(crossed){
+        pushIf(x-1,y);
+        pushIf(x+1,y);
+      }
+      break;
+    }
+  }
+  return moves;
+}
+
+// produce all legal moves for a color (taking into account not leaving own general in check)
+function allLegalMovesForColor(color){
+  const res = [];
+  for(const p of pieces.filter(pp=>pp.color===color)){
+    const raw = generateMovesFor(p);
+    for(const m of raw){
+      // simulate move
+      const snapshot = clonePieces();
+      const sp = snapshot.find(s=>s.id===p.id);
+      // remove capture if any
+      const cap = snapshot.find(s=>s.x===m.x && s.y===m.y);
+      if(cap) snapshot.splice(snapshot.indexOf(cap),1);
+      sp.x = m.x; sp.y = m.y;
+      // after move, is own general in check?
+      if(!isKingInCheck(color, snapshot)){
+        res.push({pieceId:p.id, from:{x:p.x,y:p.y}, to:{x:m.x,y:m.y}});
+      }
+    }
+  }
+  return res;
+}
+
+function clonePieces(){
+  return pieces.map(p=>({...p}));
+}
+
+function isKingInCheck(color, pieceArray = pieces){
+  // find general position
+  const gen = pieceArray.find(p=>p.type==='general' && p.color===color);
+  if(!gen) return true; // no general = considered in check (should lead to loss)
+  // check all opponent moves if any can capture general
+  const oppMoves = [];
+  for(const p of pieceArray.filter(pp=>pp.color!==color)){
+    const mv = generateMovesForFromPieceInArray(p, pieceArray);
+    for(const m of mv){
+      if(m.x === gen.x && m.y === gen.y) return true;
+    }
+  }
+  return false;
+}
+
+function generateMovesForFromPieceInArray(piece, arr){
+  // Similar to generateMovesFor but operating on provided array
+  const moves = [];
+  const x = piece.x, y = piece.y;
+  const color = piece.color;
+  const occupiedAtArr = (nx,ny) => arr.find(p=>p.x===nx && p.y===ny);
+
+  const pushIf = (nx,ny,canCapture=true)=>{
+    if(!inBounds(nx,ny)) return;
+    const occ = occupiedAtArr(nx,ny);
+    if(!occ){
+      moves.push({x:nx,y:ny});
+    } else if(occ.color !== color && canCapture){
+      moves.push({x:nx,y:ny});
+    }
+  };
+
+  switch(piece.type){
+    case 'general':{
+      const palaceX = [3,4,5];
+      const palaceY = (color==='red') ? [7,8,9] : [0,1,2];
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for(const d of dirs) {
+        const nx = x + d[0], ny = y + d[1];
+        if(palaceX.includes(nx) && palaceY.includes(ny)) pushIf(nx,ny);
+      }
+      const oppGeneral = arr.find(p=>p.type==='general' && p.color!==color);
+      if(oppGeneral && oppGeneral.x === x){
+        const step = oppGeneral.y > y ? 1 : -1;
+        let blocked=false;
+        for(let yy=y+step; yy!==oppGeneral.y; yy+=step){
+          if(occupiedAtArr(x,yy)){ blocked=true; break;}
+        }
+        if(!blocked) moves.push({x:oppGeneral.x,y:oppGeneral.y});
+      }
+      break;
+    }
+    case 'advisor':{
+      const deltas = [[1,1],[1,-1],[-1,1],[-1,-1]];
+      const palaceX = [3,4,5];
+      const palaceY = (color==='red') ? [7,8,9] : [0,1,2];
+      for(const d of deltas){
+        const nx=x+d[0], ny=y+d[1];
+        if(palaceX.includes(nx) && palaceY.includes(ny)) pushIf(nx,ny);
+      }
+      break;
+    }
+    case 'elephant':{
+      const deltas = [[2,2],[2,-2],[-2,2],[-2,-2]];
+      for(const d of deltas){
+        const nx=x+d[0], ny=y+d[1];
+        const mx = x + d[0]/2, my = y + d[1]/2;
+        if(!inBounds(nx,ny)) continue;
+        if(color==='red' && ny < 5) continue;
+        if(color==='black' && ny > 4) continue;
+        if(occupiedAtArr(mx,my)) continue;
+        pushIf(nx,ny);
+      }
+      break;
+    }
+    case 'horse':{
+      const candidates = [
+        {leg:[0,1], dest:[1,2]},
+        {leg:[0,1], dest:[-1,2]},
+        {leg:[0,-1], dest:[1,-2]},
+        {leg:[0,-1], dest:[-1,-2]},
+        {leg:[1,0], dest:[2,1]},
+        {leg:[1,0], dest:[2,-1]},
+        {leg:[-1,0], dest:[-2,1]},
+        {leg:[-1,0], dest:[-2,-1]},
+      ];
+      for(const c of candidates){
+        const legx = x + c.leg[0], legy = y + c.leg[1];
+        const nx = x + c.dest[0], ny = y + c.dest[1];
+        if(!inBounds(nx,ny)) continue;
+        if(occupiedAtArr(legx,legy)) continue;
+        pushIf(nx,ny);
+      }
+      break;
+    }
+    case 'chariot':{
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for(const d of dirs){
+        let nx=x+d[0], ny=y+d[1];
+        while(inBounds(nx,ny)){
+          const occ = occupiedAtArr(nx,ny);
+          if(!occ){
+            moves.push({x:nx,y:ny});
+          } else {
+            if(occ.color !== color) moves.push({x:nx,y:ny});
+            break;
+          }
+          nx+=d[0]; ny+=d[1];
+        }
+      }
+      break;
+    }
+    case 'cannon':{
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for(const d of dirs){
+        let nx=x+d[0], ny=y+d[1];
+        while(inBounds(nx,ny) && !occupiedAtArr(nx,ny)){
+          moves.push({x:nx,y:ny});
+          nx+=d[0]; ny+=d[1];
+        }
+        if(inBounds(nx,ny) && occupiedAtArr(nx,ny)){
+          let nx2 = nx + d[0], ny2 = ny + d[1];
+          while(inBounds(nx2,ny2)){
+            const occ2 = occupiedAtArr(nx2,ny2);
+            if(occ2){
+              if(occ2.color !== color) moves.push({x:nx2,y:ny2});
+              break;
+            }
+            nx2+=d[0]; ny2+=d[1];
+          }
+        }
+      }
+      break;
+    }
+    case 'soldier':{
+      const forward = (color==='red') ? -1 : 1;
+      const fx = x, fy = y + forward;
+      if(inBounds(fx,fy)) pushIf(fx,fy);
+      const crossed = (color==='red') ? (y <= 4) : (y >= 5);
+      if(crossed){
+        pushIf(x-1,y); pushIf(x+1,y);
+      }
+      break;
+    }
+  }
+  return moves;
+}
+
+// ---------- User interactions ----------
+function onPieceClick(piece){
+  if(gameOver) return;
+  if(piece.color !== turn) {
+    // if a piece of opponent is clicked and we have selection that can capture it, perform move
+    if(selectedPiece){
+      const legal = legalMoves.find(m => m.x===piece.x && m.y===piece.y);
+      if(legal){
+        makeMove(selectedPiece, {x:piece.x,y:piece.y});
+      } else {
+        // ignore
+      }
+    }
+    return;
+  }
+  // select/unselect
+  if(selectedPiece && selectedPiece.id === piece.id){
+    selectedPiece = null; legalMoves = [];
+  } else {
+    selectedPiece = piece;
+    // compute legal moves (filter moves that would leave own general in check)
+    const raw = generateMovesFor(piece);
+    legalMoves = [];
+    for(const m of raw){
+      const snapshot = clonePieces();
+      const sp = snapshot.find(s=>s.id===piece.id);
+      // remove capture
+      const cap = snapshot.find(s=>s.x===m.x && s.y===m.y);
+      if(cap) snapshot.splice(snapshot.indexOf(cap),1);
+      sp.x = m.x; sp.y = m.y;
+      if(!isKingInCheck(piece.color, snapshot)){
+        legalMoves.push(m);
+      }
+    }
+  }
+  renderBoard();
+  updateTurnUI();
+}
+
+function onBoardClick(e){
+  if(gameOver) return;
+  if(!selectedPiece) return;
+  // determine clicked cell
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const ctm = svg.getScreenCTM();
+  if(!ctm) return;
+  const inv = ctm.inverse();
+  const loc = pt.matrixTransform(inv);
+  const cx = Math.floor((loc.x - CELL/2)/CELL + 0.5);
+  const cy = Math.floor((loc.y - CELL/2)/CELL + 0.5);
+  const legal = legalMoves.find(m => m.x===cx && m.y===cy);
+  if(legal){
+    makeMove(selectedPiece, {x:cx,y:cy});
+  } else {
+    // click empty not legal -> deselect
+    selectedPiece = null; legalMoves = [];
+    renderBoard();
+  }
+}
+
+function makeMove(piece, to){
+  // find piece by id in pieces (fresh)
+  const p = pieces.find(pp=>pp.id===piece.id);
+  if(!p) return;
+  // capture?
+  const target = pieces.find(pp=>pp.x===to.x && pp.y===to.y);
+  if(target) {
+    // remove captured piece
+    pieces.splice(pieces.indexOf(target),1);
+    sounds.capture.currentTime = 0;
+    sounds.capture.play();
+  } else {
+    sounds.move.currentTime = 0;
+    sounds.move.play();
+  }
+  const from = {x:p.x,y:p.y};
+  p.x = to.x; p.y = to.y;
+  history.push({pieceId:p.id, type:p.type, color:p.color, from, to, captured: target ? target.type : null});
+  selectedPiece = null; legalMoves = [];
+  renderBoard();
+  renderMovesList();
+  // check for end conditions: opponent general captured -> checkmate
+  const opColor = (turn==='red')? 'black' : 'red';
+  const oppGeneral = pieces.find(pp=>pp.type==='general' && pp.color===opColor);
+  if(!oppGeneral){
+    endGame(`${capitalize(turn)} thắng — Chiếu hết (bắt được 将/帅).`);
+    return;
+  }
+  // after move, check if opponent has any legal moves; if opponent in check and no legal -> checkmate
+  const oppHasLegal = allLegalMovesForColor(opColor);
+  const oppInCheck = isKingInCheck(opColor);
+  if(oppInCheck && oppHasLegal.length === 0){
+    endGame(`${capitalize(turn)} thắng — Chiếu hết (Checkmate).`);
+    return;
+  } else if(oppInCheck){
+    // notify check
+    sounds.check.currentTime = 0;
+    sounds.check.play();
+  }
+  // swap turn
+  turn = opColor;
+  updateTurnUI();
+  // if opponent has zero legal moves but not in check -> stalemate? We'll treat as draw
+  if(oppHasLegal.length === 0 && !oppInCheck){
+    endGame('Hòa — không còn nước đi hợp lệ.');
+    return;
+  }
+}
+
+function renderMovesList(){
+  movesList.innerHTML = '';
+  for(let i=0;i<history.length;i++){
+    const h = history[i];
+    const li = document.createElement('li');
+    li.textContent = `${i+1}. ${h.color === 'red' ? '红' : '黑'} ${h.type} ${coordToString(h.from)} → ${coordToString(h.to)}${h.captured ? ' (吃 '+h.captured+')' : ''}`;
+    movesList.appendChild(li);
+  }
+}
+
+function coordToString(pos){
+  // simple notation col-row (1-based)
+  return `(${pos.x+1},${pos.y+1})`;
+}
+
+function updateTurnUI(){
+  turnIndicator.textContent = (turn==='red') ? 'Đỏ' : 'Đen';
+  turnIndicator.style.color = (turn==='red') ? 'var(--red)' : 'var(--black)';
+  // check status
+  const inCheck = isKingInCheck(turn);
+  checkIndicator.textContent = inCheck ? (turn==='red' ? 'Đỏ đang bị chiếu!' : 'Đen đang bị chiếu!') : '';
+}
+
+// ---------- Timer functions ----------
+function startClock(){
+  if(gameOver) return;
+  if(timers.interval) return;
+  running = true;
+  timers.interval = setInterval(()=>{
+    sounds.timer.currentTime = 0;
+    sounds.timer.play();
+    timers[turn]--;
+    updateTimersDisplay();
+    if(timers[turn] <= 0){
+      stopClock();
+      const winner = (turn==='red') ? 'Đen' : 'Đỏ';
+      endGame(`${winner} thắng — đối thủ hết thời gian.`);
+    }
+  },1000);
+}
+
+function stopClock(){
+  running = false;
+  if(timers.interval){ clearInterval(timers.interval); timers.interval = null; }
+}
+
+function updateTimersDisplay(){
+  redTimeEl.textContent = formatTime(timers.red);
+  blackTimeEl.textContent = formatTime(timers.black);
+}
+
+function formatTime(sec){
+  if(sec < 0) sec = 0;
+  const m = Math.floor(sec/60).toString().padStart(2,'0');
+  const s = (sec%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+// ---------- Game end ----------
+function endGame(text){
+  sounds.gong.currentTime = 0;
+  sounds.gong.play();
+  gameOver = true;
+  stopClock();
+  resultText.textContent = text;
+  resultBox.hidden = false;
+//   alert(text);
+}
+
+function hideResult(){
+  resultBox.hidden = true;
+}
+
+// ---------- Helpers ----------
+function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ---------- Init handlers ----------
+timeSelect.addEventListener('change', ()=>{
+  const val = parseInt(timeSelect.value);
+  if(!isNaN(val) && val > 0){
+    startTimeSec = val * 60;
+    timers.red = startTimeSec;
+    timers.black = startTimeSec;
+    updateTimersDisplay();
+  }
+});
+
+startBtn.addEventListener('click', ()=>{
+  sounds.gong.currentTime = 0;
+  sounds.gong.play();
+  if(gameOver){
+    resetGame();
+  }
+  startClock();
+});
+
+// pauseBtn.addEventListener('click', ()=>{
+//   if(running) stopClock();
+//   else startClock();
+// });
+
+resetBtn.addEventListener('click', ()=>{
+  resetGame();
+});
+
+newGameBtn.addEventListener('click', ()=>{
+  resetGame();
+  // startClock();
+});
+
+// click outside selection
+document.addEventListener('click', e=>{
+  // clicking outside svg deselects
+  if(!svg.contains(e.target)){
+    selectedPiece = null; legalMoves = []; renderBoard();
+  }
+});
+
+// keyboard: space to start/pause
+document.addEventListener('keydown', e=>{
+  if(e.code === 'Space') { e.preventDefault(); if(running) stopClock(); else startClock(); }
+});
+
+// ---------- start ----------
+resetGame();
+
+// expose some functions for debug in console
+window._pieces = pieces;
+window._generateMoves = generateMovesFor;
+
+// ---------- End of script ----------
+
+  </script>
+
+<script src="./Cờ Tướng (Offline)_files/static.js.download" type="text/javascript"></script>
+
+<div class="selection_bubble_root" style="display: none;"></div></body></html>
