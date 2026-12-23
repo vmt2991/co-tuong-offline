@@ -5,20 +5,19 @@
   <title>Cờ Tướng (Offline)</title>
   <style>
 :root{
-  --bg:#646464;
-  --board:#fff1d6;
-  --line:#9b6b2a;
-  --red:#c62828;
-  --black:#222;
-  --accent:#f2c94c;
-  --highlight: rgba(60,160,80,0.35);
+  --red:#a51f1f;
+  --black:#241a12;
+  --gold:#d9a441;
+  --cream:#fff3d6;
+  --highlight: rgba(46,125,50,0.45);
 }
 
 *{box-sizing:border-box;font-family: "Noto Sans", "Arial", sans-serif}
 body{
   margin:0;
-  background:var(--bg);
-  color:#111;
+  background:
+    radial-gradient(120% 90% at 50% 0%, #5a3a20 0%, #38220f 55%, #1d1107 100%);
+  color:var(--cream);
   display:flex;
   flex-direction:column;
   min-height:100vh;
@@ -28,26 +27,37 @@ body{
 header{display:flex;flex-direction:column;gap:8px;align-items:center}
 h1{margin:0;font-size:20px}
 .timers{display:flex;align-items:start;gap:12px;width:100%;justify-content:space-between}
-.timer{background:#fff;padding:8px 12px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.08);text-align:center}
-.timer .label{font-size:12px;color:#555}
-.timer div{font-size:19px;font-weight:700}
+.timer{background:linear-gradient(160deg, rgba(255,243,214,0.16), rgba(255,243,214,0.05));
+  border:1px solid rgba(217,164,65,0.35);color:var(--cream);
+  padding:8px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,0.35);text-align:center;
+  transition:border-color .25s, box-shadow .25s}
+.timer .label{font-size:12px;color:rgba(255,243,214,0.75)}
+.timer div{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+/* The side to move glows, so the turn is visible without a status line */
+.timer.active{border-color:var(--gold);
+  box-shadow:0 0 0 2px rgba(217,164,65,0.45), 0 4px 14px rgba(0,0,0,0.35)}
 .rotated{transform: rotate(180deg);}
 .controls{display:flex;gap:10px}
-.controls button,select {
+.controls button,.controls select {
   height: 58px;
   font-size:12px;
   font-weight: bold;
-  color:#111;
+  color:var(--cream);
   margin:0 8px;
   padding:0px 12px;
-  border-radius:6px;
-  border:1px solid #ccc;
-  background:#fff;
+  border-radius:12px;
+  border:1px solid rgba(217,164,65,0.4);
+  background:linear-gradient(160deg, rgba(255,243,214,0.18), rgba(255,243,214,0.06));
+  box-shadow:0 4px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,243,214,0.25);
   cursor:pointer
 }
-.controls button:hover{background:#f0f0f0}
-.controls button:disabled{opacity:0.45;cursor:default}
-.controls button:disabled:hover{background:#fff}
+.controls select option{color:#241a12}
+.controls button:hover{border-color:var(--gold)}
+.controls button:active{transform:translateY(1px)}
+.controls button:disabled{opacity:0.4;cursor:default}
+.controls button:disabled:hover{border-color:rgba(217,164,65,0.4)}
+#startBtn{background:linear-gradient(160deg,#c0392b,#8e1b1b);border-color:rgba(255,205,150,0.55);
+  color:#fff7e6;box-shadow:0 5px 16px rgba(142,27,27,0.45), inset 0 1px 0 rgba(255,255,255,0.35)}
 
 main{display:flex;margin-top:0px}
 .board-area{flex:1;display:flex;justify-content:center;align-items:center;padding:8px;min-width:0}
@@ -63,37 +73,43 @@ main{display:flex;margin-top:0px}
   align-items:center;
   justify-content:center;
   gap:12px;
-  background-color: rgba(255,255,255,0.7);
+  background-color: rgba(29,17,7,0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   text-align:center
 }
 .result[hidden]{display:none}
-.result h2{margin:6px 0}
+.result h2{margin:6px 0;font-size:30px;color:var(--cream);
+  text-shadow:0 2px 12px rgba(0,0,0,0.6)}
 .result button{
   font-size:16px;
   font-weight:700;
-  padding:8px 16px;
-  border-radius:6px;
-  border:1px solid #ccc;
-  background:#fff;
+  padding:10px 22px;
+  border-radius:999px;
+  border:1px solid rgba(255,205,150,0.6);
+  background:linear-gradient(160deg,#c0392b,#8e1b1b);
+  color:#fff7e6;
+  box-shadow:0 6px 18px rgba(0,0,0,0.4);
   cursor:pointer
 }
 
-footer{margin-top:12px;text-align:center;color:#666;font-size:13px}
+footer{margin-top:12px;text-align:center;color:rgba(255,243,214,0.6);font-size:13px}
 
 /* SVG styling */
 /* Board is 9:10; cap its width by the height left after the two timer rows
    so the whole board and both clocks fit without scrolling. */
 svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
     width:min(100%, calc((100dvh - var(--chrome)) * 0.9));
-    max-width:1100px; height:auto; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+    max-width:1100px; height:auto; border-radius:16px;
+    box-shadow:0 18px 44px rgba(0,0,0,0.55), 0 4px 12px rgba(0,0,0,0.4)}
 .piece{cursor:pointer}
-.piece .outer{stroke:#56342a;stroke-width:2}
+.piece .outer{stroke:#5b3a16;stroke-width:2}
 .piece text{font-weight:700;pointer-events:none;font-size:51px;font-family: 'DFKai-SB', 'FZKai-Z03', 'SimSun', serif;}
 .move-dot{pointer-events:none}
-.legal-move{fill:var(--highlight);stroke:transparent;pointer-events:none}
-.capture-ring{fill:none;stroke:var(--red);stroke-width:5;pointer-events:none}
-.last-move-line{stroke:rgba(238, 19, 19, 0.5);stroke-width:10;stroke-linecap:round}
-.selected-outline{stroke:rgba(50,120,200,0.85);stroke-width:4;fill:transparent}
+.legal-move{fill:var(--highlight);stroke:rgba(27,94,32,0.55);stroke-width:2;pointer-events:none}
+.capture-ring{fill:none;stroke:#c62828;stroke-width:5;pointer-events:none}
+.last-move-line{stroke:rgba(198,40,40,0.45);stroke-width:10;stroke-linecap:round}
+.selected-outline{stroke:var(--gold);stroke-width:5;fill:rgba(217,164,65,0.18)}
 .captured{opacity:0.0;transition:opacity .3s}
 
 @media (max-width:560px){
@@ -120,7 +136,7 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
 
     <main>
       <section class="board-area">
-        <svg id="boardSvg" viewBox="0 0 990 1100" xmlns="http://www.w3.org/2000/svg" width="990" height="1100"><rect x="0" y="0" width="990" height="1100" fill="#f7e7c7" rx="12"></rect><g stroke="#b47a2b" stroke-width="2" fill="none"><line x1="55" y1="55" x2="55" y2="1045"></line><line x1="165" y1="55" x2="165" y2="495"></line><line x1="165" y1="605" x2="165" y2="1045"></line><line x1="275" y1="55" x2="275" y2="495"></line><line x1="275" y1="605" x2="275" y2="1045"></line><line x1="385" y1="55" x2="385" y2="495"></line><line x1="385" y1="605" x2="385" y2="1045"></line><line x1="495" y1="55" x2="495" y2="495"></line><line x1="495" y1="605" x2="495" y2="1045"></line><line x1="605" y1="55" x2="605" y2="495"></line><line x1="605" y1="605" x2="605" y2="1045"></line><line x1="715" y1="55" x2="715" y2="495"></line><line x1="715" y1="605" x2="715" y2="1045"></line><line x1="825" y1="55" x2="825" y2="495"></line><line x1="825" y1="605" x2="825" y2="1045"></line><line x1="935" y1="55" x2="935" y2="1045"></line><line x1="55" x2="935" y1="55" y2="55"></line><line x1="55" x2="935" y1="165" y2="165"></line><line x1="55" x2="935" y1="275" y2="275"></line><line x1="55" x2="935" y1="385" y2="385"></line><line x1="55" x2="935" y1="495" y2="495"></line><line x1="55" x2="935" y1="605" y2="605"></line><line x1="55" x2="935" y1="715" y2="715"></line><line x1="55" x2="935" y1="825" y2="825"></line><line x1="55" x2="935" y1="935" y2="935"></line><line x1="55" x2="935" y1="1045" y2="1045"></line></g><g stroke="#b47a2b" stroke-width="2"><line x1="385" y1="55" x2="605" y2="275"></line><line x1="605" y1="55" x2="385" y2="275"></line><line x1="385" y1="825" x2="605" y2="1045"></line><line x1="605" y1="825" x2="385" y2="1045"></line></g><text x="495" y="550" text-anchor="middle" font-size="31" fill="#b47a2b" font-weight="700" dominant-baseline="middle">※　Muốn Đi Riêng　　Thì Đi Một Mình　※</text><g><g transform="translate(55,55)" class="piece" data-id="1249edz"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">車</text></g><g transform="translate(165,55)" class="piece" data-id="j3b37pz"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">馬</text></g><g transform="translate(275,55)" class="piece" data-id="gifk38j"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">象</text></g><g transform="translate(385,55)" class="piece" data-id="j7vzncj"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">士</text></g><g transform="translate(495,55)" class="piece" data-id="jie805e"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">將</text></g><g transform="translate(605,55)" class="piece" data-id="z8zp45j"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">士</text></g><g transform="translate(715,55)" class="piece" data-id="obyy7cm"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">象</text></g><g transform="translate(825,55)" class="piece" data-id="lyovxnp"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">馬</text></g><g transform="translate(935,55)" class="piece" data-id="ib7n4ng"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">車</text></g><g transform="translate(165,275)" class="piece" data-id="1fy5jtv"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">砲</text></g><g transform="translate(825,275)" class="piece" data-id="xtp48k8"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">砲</text></g><g transform="translate(55,385)" class="piece" data-id="on2aih8"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(275,385)" class="piece" data-id="rz0xx2g"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(495,385)" class="piece" data-id="02fftzg"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(715,385)" class="piece" data-id="41x32bl"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(935,385)" class="piece" data-id="9xynwxr"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(55,1045)" class="piece" data-id="plbkb3x"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">俥</text></g><g transform="translate(165,1045)" class="piece" data-id="jer3oje"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">傌</text></g><g transform="translate(275,1045)" class="piece" data-id="j9fxkfp"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">相</text></g><g transform="translate(385,1045)" class="piece" data-id="hzokmtb"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">仕</text></g><g transform="translate(495,1045)" class="piece" data-id="367g45x"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">帥</text></g><g transform="translate(605,1045)" class="piece" data-id="ylqw2gh"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">仕</text></g><g transform="translate(715,1045)" class="piece" data-id="8r8c5nk"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">相</text></g><g transform="translate(825,1045)" class="piece" data-id="8beb87m"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">傌</text></g><g transform="translate(935,1045)" class="piece" data-id="yg4tq7b"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">俥</text></g><g transform="translate(165,825)" class="piece" data-id="tsnajgo"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">炮</text></g><g transform="translate(825,825)" class="piece" data-id="r97e8i0"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">炮</text></g><g transform="translate(55,715)" class="piece" data-id="41c7nok"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(275,715)" class="piece" data-id="efa1sic"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(495,715)" class="piece" data-id="jgpi8eb"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(715,715)" class="piece" data-id="zpkcrdy"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(935,715)" class="piece" data-id="gi5raw7"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g></g></svg>
+        <svg id="boardSvg" viewBox="0 0 990 1100" xmlns="http://www.w3.org/2000/svg" width="990" height="1100"></svg>
       </section>
 
     </main>
@@ -461,12 +477,37 @@ function renderBoard(){
   // clear
   while(svg.firstChild) svg.removeChild(svg.firstChild);
 
-  // background
-  const bg = create('rect',{x:0,y:0,width:SVG_W,height:SVG_H,fill:'#f7e7c7',rx:12});
-  svg.appendChild(bg);
+  // Wooden board: gradients live in defs so the game stays one file
+  const defs = create('defs',{});
+  defs.innerHTML =
+    '<linearGradient id="frameWood" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#4a2c15"/><stop offset="0.5" stop-color="#33200f"/>' +
+      '<stop offset="1" stop-color="#241608"/></linearGradient>' +
+    '<linearGradient id="boardWood" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#f6ddae"/><stop offset="0.45" stop-color="#eec98d"/>' +
+      '<stop offset="1" stop-color="#dfae66"/></linearGradient>' +
+    '<radialGradient id="pieceFace" cx="0.35" cy="0.3" r="0.95">' +
+      '<stop offset="0" stop-color="#fff6df"/><stop offset="0.65" stop-color="#f3d9a4"/>' +
+      '<stop offset="1" stop-color="#d9ab63"/></radialGradient>' +
+    '<linearGradient id="pieceEdge" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#a9743a"/><stop offset="1" stop-color="#6e451c"/></linearGradient>';
+  svg.appendChild(defs);
+
+  // dark wooden frame, then the lighter playing surface inset into it
+  svg.appendChild(create('rect',{x:0,y:0,width:SVG_W,height:SVG_H,fill:'url(#frameWood)',rx:16}));
+  svg.appendChild(create('rect',{x:16,y:16,width:SVG_W-32,height:SVG_H-32,fill:'url(#boardWood)',rx:10}));
+  svg.appendChild(create('rect',{x:16,y:16,width:SVG_W-32,height:SVG_H-32,fill:'none',
+    stroke:'rgba(90,52,18,0.65)','stroke-width':2,rx:10}));
+  // faint wood grain
+  const grain = create('g',{stroke:'rgba(146,94,38,0.16)','stroke-width':7,fill:'none','stroke-linecap':'round'});
+  for(let i=0;i<7;i++){
+    const gx = 90 + i*135;
+    grain.appendChild(create('path',{d:`M${gx} 24 C ${gx-26} ${SVG_H*0.33}, ${gx+26} ${SVG_H*0.66}, ${gx-10} ${SVG_H-24}`}));
+  }
+  svg.appendChild(grain);
 
   // grid lines
-  const g = create('g',{stroke:'#b47a2b', 'stroke-width':2, fill:'none'});
+  const g = create('g',{stroke:'#7c4a18', 'stroke-width':2, fill:'none'});
   // vertical lines
   for(let c=0;c<COLS;c++){
     const x = c*CELL + CELL/2;
@@ -498,7 +539,7 @@ function renderBoard(){
   svg.appendChild(g);
 
   // palace diagonals
-  const palace = create('g',{stroke:'#b47a2b','stroke-width':2});
+  const palace = create('g',{stroke:'#7c4a18','stroke-width':2});
   // black palace at top (cols 3-5 rows 0-2)
   palace.appendChild(create('line',{x1:(3*CELL+CELL/2),y1:(0*CELL+CELL/2),x2:(5*CELL+CELL/2),y2:(2*CELL+CELL/2)}));
   palace.appendChild(create('line',{x1:(5*CELL+CELL/2),y1:(0*CELL+CELL/2),x2:(3*CELL+CELL/2),y2:(2*CELL+CELL/2)}));
@@ -507,10 +548,26 @@ function renderBoard(){
   palace.appendChild(create('line',{x1:(5*CELL+CELL/2),y1:(7*CELL+CELL/2),x2:(3*CELL+CELL/2),y2:(9*CELL+CELL/2)}));
   svg.appendChild(palace);
 
+  // corner marks at cannon and soldier points, as on a real board
+  const marks = create('g',{stroke:'#7c4a18','stroke-width':2.5,fill:'none',class:'position-marks'});
+  const markPoints = [[1,2],[7,2],[1,7],[7,7],
+    [0,3],[2,3],[4,3],[6,3],[8,3],[0,6],[2,6],[4,6],[6,6],[8,6]];
+  for(const [mx,my] of markPoints){
+    const cx = mx*CELL + CELL/2, cy = my*CELL + CELL/2, o = 9, l = 20;
+    for(const sx of [-1,1]) for(const sy of [-1,1]){
+      if((mx===0 && sx<0) || (mx===COLS-1 && sx>0)) continue;
+      marks.appendChild(create('path',{
+        d:`M${cx+sx*o} ${cy+sy*(o+l)} L${cx+sx*o} ${cy+sy*o} L${cx+sx*(o+l)} ${cy+sy*o}`,
+        class:'position-marker'}));
+    }
+  }
+  svg.appendChild(marks);
+
   // river label
   const riverText = create('text', {
     x: SVG_W/2, y: (4.5*CELL + CELL/2),
-    'text-anchor':'middle', 'font-size':31, fill:'#b47a2b', 'font-weight':700, 'dominant-baseline':'middle'
+    'text-anchor':'middle', 'font-size':31, fill:'#8a5a24', 'font-weight':700,
+    'letter-spacing':4, 'dominant-baseline':'middle'
   });
   if(!redAtBottom){
     riverText.setAttribute('transform', `rotate(180 ${SVG_W/2} ${SVG_H/2})`);
@@ -534,7 +591,7 @@ function renderBoard(){
     if(m.capture) continue;
     const d = displayCell(m.x, m.y);
     const cx = d.x*CELL + CELL/2, cy = d.y*CELL + CELL/2;
-    const dot = create('circle',{cx,cy,r:24, class:'legal-move'});
+    const dot = create('circle',{cx,cy,r:17, class:'legal-move'});
     svg.appendChild(dot);
   }
 
@@ -546,13 +603,12 @@ function renderBoard(){
     const d = displayCell(p.x, p.y);
     const x = d.x*CELL + CELL/2, y = d.y*CELL + CELL/2;
     const pieceG = create('g',{transform:`translate(${x},${y})`, class:'piece', 'data-id':p.id});
-    // outer circle
-    const outer = create('circle',{cx:0,cy:0,r:49, fill:'#986b41', stroke:'#56342a','class':'outer'});
-    // inner fill by color
-    const fill = create('circle',{cx:0,cy:0,r:41, fill: p.color==='red' ? '#ded7e7' : '#d7ba89', stroke:'transparent'});
-
-    pieceG.appendChild(outer);
-    pieceG.appendChild(fill);
+    // soft shadow, wooden rim, lit face, ring in the piece colour
+    pieceG.appendChild(create('ellipse',{cx:3,cy:7,rx:46,ry:42,fill:'rgba(60,30,5,0.35)'}));
+    pieceG.appendChild(create('circle',{cx:0,cy:0,r:49, fill:'url(#pieceEdge)','class':'outer'}));
+    pieceG.appendChild(create('circle',{cx:0,cy:0,r:43, fill:'url(#pieceFace)', stroke:'rgba(91,58,22,0.55)','stroke-width':1.5}));
+    pieceG.appendChild(create('circle',{cx:0,cy:0,r:37, fill:'none',
+      stroke: p.color==='red' ? 'rgba(165,31,31,0.75)' : 'rgba(36,26,18,0.75)','stroke-width':2}));
     // text
     // Glyphs on the far side are upside down for the player sitting there
     const glyphUpright = (p.color === 'red') === redAtBottom;
@@ -562,7 +618,7 @@ function renderBoard(){
 
     // selection outline
     if(selectedPiece && selectedPiece.id === p.id){
-      pieceG.appendChild(create('circle',{cx:0,cy:0,r:40,class:'selected-outline'}));
+      pieceG.appendChild(create('circle',{cx:0,cy:0,r:52,class:'selected-outline'}));
     }
 
     pieceG.addEventListener('click',e=>{
@@ -1025,6 +1081,9 @@ function onTimeout(){
 function updateTimersDisplay(now = Date.now()){
   redTimeEl.textContent = formatTime(remainingFor('red', now));
   blackTimeEl.textContent = formatTime(remainingFor('black', now));
+  const showTurn = gameState === 'running' || gameState === 'paused';
+  redTimerEl.classList.toggle('active', showTurn && turn === 'red');
+  blackTimerEl.classList.toggle('active', showTurn && turn === 'black');
 }
 
 function formatTime(ms){

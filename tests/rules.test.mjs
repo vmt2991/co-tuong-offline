@@ -352,3 +352,26 @@ test('Bàn đã xoay: bấm đúng ô hiển thị vẫn đi đúng nước logi
   assert.equal(g.toggleOrientation(), true, 'chưa bắt đầu thì xoay lại được');
   assert.equal(g.redAtBottom, true);
 });
+
+test('Giao diện gỗ ấm: khung, dấu vị trí và đồng hồ đến lượt', () => {
+  g.resetGame();
+  const classes = [];
+  const walk = el => {
+    if (el.attrs && el.attrs.class) classes.push(el.attrs.class);
+    (el.children || []).forEach(walk);
+  };
+  walk(els.boardSvg);
+  // 14 điểm Pháo/Tốt, điểm ở mép bàn chỉ vẽ phía trong: 10*4 + 4*2 = 48 dấu
+  assert.equal(classes.filter(c => c === 'position-marker').length, 48);
+  assert.ok(html.includes('id="boardWood"') && html.includes('id="pieceFace"'),
+    'gradient gỗ nằm trong file');
+  assert.ok(!html.includes('#ded7e7'), 'không còn mặt quân tím nhạt cũ');
+
+  g.toggleClock();
+  assert.equal(els.redTimer.classList.contains('active'), true, 'lượt Đỏ sáng viền');
+  assert.equal(els.blackTimer.classList.contains('active'), false);
+  g.makeMove(at('red', 'cannon', 1, 7), { x: 4, y: 7 });
+  assert.equal(els.redTimer.classList.contains('active'), false);
+  assert.equal(els.blackTimer.classList.contains('active'), true, 'lượt Đen sáng viền');
+  g.resetGame(); // dừng interval đồng hồ để tiến trình kiểm thử kết thúc
+});
