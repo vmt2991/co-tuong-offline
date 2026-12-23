@@ -46,22 +46,11 @@ h1{margin:0;font-size:20px}
   cursor:pointer
 }
 .controls button:hover{background:#f0f0f0}
+.controls button:disabled{opacity:0.45;cursor:default}
+.controls button:disabled:hover{background:#fff}
 
-main{display:flex;gap:12px;margin-top:0px;align-items:flex-start}
+main{display:flex;margin-top:0px}
 .board-area{flex:1;display:flex;justify-content:center;align-items:center;padding:8px;min-width:0}
-.sidebar{width:300px;flex:none;background:#fff;padding:12px;border-radius:8px;
-  box-shadow:0 2px 6px rgba(0,0,0,0.06);
-  max-height:calc(100dvh - var(--chrome));overflow:auto}
-.status{margin-bottom:8px;line-height:1.55}
-#turnIndicator{font-weight:700;color:var(--red)}
-.check-indicator{color:var(--red);font-weight:700}
-.last-move{color:#555}
-.captured-row{font-size:15px}
-.captured-row .glyphs{letter-spacing:2px}
-#capturedByRed{color:var(--black)}
-#capturedByBlack{color:var(--red)}
-.moves h3{margin:8px 0}
-.moves ol{padding-left:26px;margin:0;line-height:1.6}
 
 .result{
   z-index: 1;
@@ -107,17 +96,8 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
 .selected-outline{stroke:rgba(50,120,200,0.85);stroke-width:4;fill:transparent}
 .captured{opacity:0.0;transition:opacity .3s}
 
-@media (max-width:900px){
-  /* Compact status bar under the board; the board shrinks by its height
-     (via --chrome) so board, status and both clocks still fit. */
-  #app{--chrome:228px}
-  main{flex-direction:column;align-items:stretch}
-  .sidebar{width:auto;max-height:none;overflow:visible;padding:8px 12px}
-  .status{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;margin:0}
-  .moves{display:none}
-}
 @media (max-width:560px){
-  #app{--chrome:196px; padding:6px}
+  #app{--chrome:124px; padding:6px}
   .board-area{padding:4px}
   .controls{gap:4px}
   .controls button,.controls select{height:48px; margin:0 3px; padding:0 8px}
@@ -143,20 +123,6 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
         <svg id="boardSvg" viewBox="0 0 990 1100" xmlns="http://www.w3.org/2000/svg" width="990" height="1100"><rect x="0" y="0" width="990" height="1100" fill="#f7e7c7" rx="12"></rect><g stroke="#b47a2b" stroke-width="2" fill="none"><line x1="55" y1="55" x2="55" y2="1045"></line><line x1="165" y1="55" x2="165" y2="495"></line><line x1="165" y1="605" x2="165" y2="1045"></line><line x1="275" y1="55" x2="275" y2="495"></line><line x1="275" y1="605" x2="275" y2="1045"></line><line x1="385" y1="55" x2="385" y2="495"></line><line x1="385" y1="605" x2="385" y2="1045"></line><line x1="495" y1="55" x2="495" y2="495"></line><line x1="495" y1="605" x2="495" y2="1045"></line><line x1="605" y1="55" x2="605" y2="495"></line><line x1="605" y1="605" x2="605" y2="1045"></line><line x1="715" y1="55" x2="715" y2="495"></line><line x1="715" y1="605" x2="715" y2="1045"></line><line x1="825" y1="55" x2="825" y2="495"></line><line x1="825" y1="605" x2="825" y2="1045"></line><line x1="935" y1="55" x2="935" y2="1045"></line><line x1="55" x2="935" y1="55" y2="55"></line><line x1="55" x2="935" y1="165" y2="165"></line><line x1="55" x2="935" y1="275" y2="275"></line><line x1="55" x2="935" y1="385" y2="385"></line><line x1="55" x2="935" y1="495" y2="495"></line><line x1="55" x2="935" y1="605" y2="605"></line><line x1="55" x2="935" y1="715" y2="715"></line><line x1="55" x2="935" y1="825" y2="825"></line><line x1="55" x2="935" y1="935" y2="935"></line><line x1="55" x2="935" y1="1045" y2="1045"></line></g><g stroke="#b47a2b" stroke-width="2"><line x1="385" y1="55" x2="605" y2="275"></line><line x1="605" y1="55" x2="385" y2="275"></line><line x1="385" y1="825" x2="605" y2="1045"></line><line x1="605" y1="825" x2="385" y2="1045"></line></g><text x="495" y="550" text-anchor="middle" font-size="31" fill="#b47a2b" font-weight="700" dominant-baseline="middle">※　Muốn Đi Riêng　　Thì Đi Một Mình　※</text><g><g transform="translate(55,55)" class="piece" data-id="1249edz"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">車</text></g><g transform="translate(165,55)" class="piece" data-id="j3b37pz"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">馬</text></g><g transform="translate(275,55)" class="piece" data-id="gifk38j"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">象</text></g><g transform="translate(385,55)" class="piece" data-id="j7vzncj"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">士</text></g><g transform="translate(495,55)" class="piece" data-id="jie805e"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">將</text></g><g transform="translate(605,55)" class="piece" data-id="z8zp45j"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">士</text></g><g transform="translate(715,55)" class="piece" data-id="obyy7cm"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">象</text></g><g transform="translate(825,55)" class="piece" data-id="lyovxnp"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">馬</text></g><g transform="translate(935,55)" class="piece" data-id="ib7n4ng"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">車</text></g><g transform="translate(165,275)" class="piece" data-id="1fy5jtv"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">砲</text></g><g transform="translate(825,275)" class="piece" data-id="xtp48k8"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">砲</text></g><g transform="translate(55,385)" class="piece" data-id="on2aih8"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(275,385)" class="piece" data-id="rz0xx2g"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(495,385)" class="piece" data-id="02fftzg"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(715,385)" class="piece" data-id="41x32bl"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(935,385)" class="piece" data-id="9xynwxr"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#d7ba89" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--black)" style="transform:rotate(180deg)">卒</text></g><g transform="translate(55,1045)" class="piece" data-id="plbkb3x"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">俥</text></g><g transform="translate(165,1045)" class="piece" data-id="jer3oje"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">傌</text></g><g transform="translate(275,1045)" class="piece" data-id="j9fxkfp"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">相</text></g><g transform="translate(385,1045)" class="piece" data-id="hzokmtb"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">仕</text></g><g transform="translate(495,1045)" class="piece" data-id="367g45x"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">帥</text></g><g transform="translate(605,1045)" class="piece" data-id="ylqw2gh"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">仕</text></g><g transform="translate(715,1045)" class="piece" data-id="8r8c5nk"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">相</text></g><g transform="translate(825,1045)" class="piece" data-id="8beb87m"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">傌</text></g><g transform="translate(935,1045)" class="piece" data-id="yg4tq7b"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">俥</text></g><g transform="translate(165,825)" class="piece" data-id="tsnajgo"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">炮</text></g><g transform="translate(825,825)" class="piece" data-id="r97e8i0"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">炮</text></g><g transform="translate(55,715)" class="piece" data-id="41c7nok"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(275,715)" class="piece" data-id="efa1sic"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(495,715)" class="piece" data-id="jgpi8eb"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(715,715)" class="piece" data-id="zpkcrdy"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g><g transform="translate(935,715)" class="piece" data-id="gi5raw7"><circle cx="0" cy="0" r="49" fill="#986b41" stroke="#56342a" class="outer"></circle><circle cx="0" cy="0" r="41" fill="#ded7e7" stroke="transparent"></circle><text x="0" y="19" text-anchor="middle" font-size="51" fill="var(--red)" style="transform:rotate(0deg)">兵</text></g></g></svg>
       </section>
 
-      <aside class="sidebar">
-        <div class="status">
-          <div><span id="turnIndicator">Chưa bắt đầu — Đỏ đi trước</span>
-            <span id="checkIndicator" class="check-indicator"></span></div>
-          <div id="lastMove" class="last-move">Chưa đi nước nào</div>
-          <div class="captured-row">Đỏ ăn: <span id="capturedByRed" class="glyphs">—</span></div>
-          <div class="captured-row">Đen ăn: <span id="capturedByBlack" class="glyphs">—</span></div>
-        </div>
-
-        <div class="moves">
-          <h3>Biên bản</h3>
-          <ol id="movesList"></ol>
-        </div>
-      </aside>
     </main>
 
     <header>
@@ -171,6 +137,7 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
             <option value="40">40:00</option>
           </select>
           <button id="startBtn">Bắt đầu</button>
+          <button id="undoBtn" disabled>Đi lại</button>
           <button id="resetBtn">Làm mới</button>
         </div>
         <div class="timer red-timer">
@@ -216,6 +183,10 @@ let pieces = [];
 let selectedPiece = null;
 let legalMoves = []; // [{x,y, capture:pieceId?}]
 let history = [];
+// Undo: at most 3 rounds (6 plies) back in a row; making a new move
+// resets the count, so the window slides with the game.
+const MAX_UNDO_PLIES = 6;
+let consecutiveUndos = 0;
 let turn = 'red'; // red starts
 // Game lifecycle: 'idle' (not started) -> 'running' <-> 'paused' -> 'over'.
 // Pieces can only be selected and moved while 'running'.
@@ -360,17 +331,12 @@ svg.setAttribute('viewBox', `0 0 ${SVG_W} ${SVG_H}`);
 svg.setAttribute('width', SVG_W);
 svg.setAttribute('height', SVG_H);
 
-const turnIndicator = byId('turnIndicator');
-const checkIndicator = byId('checkIndicator');
-const movesList = byId('movesList');
-const lastMoveEl = byId('lastMove');
-const capturedByRedEl = byId('capturedByRed');
-const capturedByBlackEl = byId('capturedByBlack');
 const redTimeEl = byId('redTime');
 const blackTimeEl = byId('blackTime');
 const timeSelect = byId('timeSelect');
 const startBtn = byId('startBtn');
 const resetBtn = byId('resetBtn');
+const undoBtn = byId('undoBtn');
 const resultBox = byId('resultBox');
 const resultText = byId('resultText');
 const newGameBtn = byId('newGameBtn');
@@ -436,9 +402,9 @@ function resetGame(){
   add('cannon','red',7,7);
   for(let i=0;i<9;i+=2) add('soldier','red',i,6);
 
+  consecutiveUndos = 0;
   renderBoard();
-  updateTurnUI();
-  renderMovesList();
+  updateUndoButton();
 }
 
 function idGen(){
@@ -806,7 +772,6 @@ function onPieceClick(piece){
     }
   }
   renderBoard();
-  updateTurnUI();
 }
 
 function onBoardClick(e){
@@ -849,14 +814,13 @@ function makeMove(piece, to){
     Sound.move(to.x);
   }
   const from = {x:p.x,y:p.y};
-  const notation = moveNotation(p, from, to);
   p.x = to.x; p.y = to.y;
-  history.push({pieceId:p.id, type:p.type, color:p.color, from, to, notation,
-                captured: target ? target.type : null,
-                capturedColor: target ? target.color : null});
+  history.push({pieceId:p.id, type:p.type, color:p.color, from, to,
+                capturedPiece: target ? {...target} : null});
+  consecutiveUndos = 0;
   selectedPiece = null; legalMoves = [];
   renderBoard();
-  renderMovesList();
+  updateUndoButton();
   // End conditions. In Xiangqi the side to move loses when it has no
   // legal move, whether or not its general is in check: checkmate
   // (chiếu hết) and stalemate (hết nước) are both losses, never a draw.
@@ -879,76 +843,42 @@ function makeMove(piece, to){
   turn = opColor;
   turnStartedAt = Date.now();
   lastTickSecond = null;
-  updateTurnUI();
   updateTimersDisplay();
 }
 
-const pieceNames = {
-  general:'Tướng', advisor:'Sĩ', elephant:'Tượng', horse:'Mã',
-  chariot:'Xe', cannon:'Pháo', soldier:'Tốt'
-};
-
-// Vietnamese Xiangqi notation, e.g. Pháo 8 bình 5, Mã 8 tiến 7, Xe 9 tiến 4.
-// Files are numbered 1-9 from each player's own right-hand side.
-// Must be called before the piece leaves its starting square, so that
-// same-type pieces sharing a file can be told apart (trước/giữa/sau).
-function moveNotation(piece, from, to){
-  const fileOf = x => piece.color === 'red' ? 9 - x : x + 1;
-  const forward = piece.color === 'red' ? -1 : 1;
-  const dy = (to.y - from.y) * forward; // >0 tiến, <0 thoái, 0 bình
-  const direction = dy > 0 ? 'tiến' : dy < 0 ? 'thoái' : 'bình';
-  // Diagonal movers name the destination file; straight movers moving
-  // vertically name the number of steps.
-  const diagonal = ['horse','advisor','elephant'].includes(piece.type);
-  const dest = (diagonal || dy === 0) ? fileOf(to.x) : Math.abs(to.y - from.y);
-
-  const sameFile = pieces
-    .filter(q => q.color === piece.color && q.type === piece.type && q.x === from.x)
-    .sort((a,b) => piece.color === 'red' ? a.y - b.y : b.y - a.y); // front first
-  if(sameFile.length > 1){
-    const rank = sameFile.findIndex(q => q.id === piece.id);
-    const label = sameFile.length === 2
-      ? (rank === 0 ? 'trước' : 'sau')
-      : (rank === 0 ? 'trước' : rank === sameFile.length - 1 ? 'sau' : 'giữa');
-    return `${pieceNames[piece.type]} ${label} ${direction} ${dest}`;
+// ---------- Undo ----------
+// Take back one ply: the piece returns to its square, any captured piece
+// is restored, and the turn goes back to the player who moved. Locked
+// once the game is over. The clock is not refunded: the side to move is
+// charged up to the moment of the undo, then the other side's clock runs.
+function undoMove(){
+  if(gameState !== 'running' && gameState !== 'paused') return false;
+  if(history.length === 0 || consecutiveUndos >= MAX_UNDO_PLIES) return false;
+  if(gameState === 'running' && syncClock() <= 0){ onTimeout(); return false; }
+  const h = history.pop();
+  const piece = pieces.find(pp => pp.id === h.pieceId);
+  if(piece){ piece.x = h.from.x; piece.y = h.from.y; }
+  if(h.capturedPiece) pieces.push({...h.capturedPiece});
+  turn = h.color;
+  consecutiveUndos++;
+  selectedPiece = null; legalMoves = [];
+  if(gameState === 'running'){
+    turnStartedAt = Date.now();
+    lastTickSecond = null;
   }
-  return `${pieceNames[piece.type]} ${fileOf(from.x)} ${direction} ${dest}`;
+  Sound.move(h.from.x);
+  renderBoard();
+  updateTimersDisplay();
+  updateUndoButton();
+  return true;
 }
 
-function renderMovesList(){
-  movesList.innerHTML = '';
-  // One line per round: Red's move, then Black's
-  for(let i = 0; i < history.length; i += 2){
-    const li = document.createElement('li');
-    const red = history[i], black = history[i + 1];
-    li.textContent = black ? `${red.notation}  —  ${black.notation}` : red.notation;
-    movesList.appendChild(li);
-  }
-  if(movesList.lastChild && movesList.lastChild.scrollIntoView){
-    movesList.lastChild.scrollIntoView({block:'nearest'});
-  }
-  const last = history[history.length - 1];
-  lastMoveEl.textContent = last
-    ? `Nước vừa đi: ${colorName(last.color)} ${last.notation}` +
-      (last.captured ? `, ăn ${pieceNames[last.captured]}` : '')
-    : 'Chưa đi nước nào';
-  const glyphsFor = color => history
-    .filter(h => h.color === color && h.captured)
-    .map(h => labels[h.capturedColor][h.captured])
-    .join(' ');
-  capturedByRedEl.textContent = glyphsFor('red') || '—';
-  capturedByBlackEl.textContent = glyphsFor('black') || '—';
-}
-
-function updateTurnUI(){
-  turnIndicator.textContent =
-    gameState === 'idle' ? 'Chưa bắt đầu — Đỏ đi trước' :
-    gameState === 'paused' ? `Tạm dừng — lượt ${colorName(turn)}` :
-    gameState === 'over' ? 'Ván đã kết thúc' :
-    `Lượt ${colorName(turn)}`;
-  turnIndicator.style.color = (turn==='red') ? 'var(--red)' : 'var(--black)';
-  const inCheck = gameState !== 'over' && isKingInCheck(turn);
-  checkIndicator.textContent = inCheck ? `${colorName(turn)} đang bị chiếu!` : '';
+function updateUndoButton(){
+  undoBtn.disabled =
+    (gameState !== 'running' && gameState !== 'paused') ||
+    history.length === 0 ||
+    consecutiveUndos >= MAX_UNDO_PLIES;
+  undoBtn.title = 'Đi lại tối đa 3 hiệp (6 nước)';
 }
 
 // ---------- Timer functions ----------
@@ -978,7 +908,6 @@ function startClock(){
   stopClockInterval();
   clockInterval = setInterval(updateClock, 250);
   updateClockControls();
-  updateTurnUI();
   updateTimersDisplay();
 }
 
@@ -989,7 +918,6 @@ function pauseClock(){
   turnStartedAt = null;
   stopClockInterval();
   updateClockControls();
-  updateTurnUI();
   updateTimersDisplay();
 }
 
@@ -1014,6 +942,7 @@ function updateClockControls(){
   startBtn.title = 'Phím Space: bắt đầu / tạm dừng / tiếp tục';
   // Time limit can only change before the game starts (or after Làm mới)
   timeSelect.disabled = gameState !== 'idle';
+  updateUndoButton();
 }
 
 function updateClock(){
@@ -1055,7 +984,6 @@ function endGame(text){
   turnStartedAt = null;
   stopClockInterval();
   updateClockControls();
-  updateTurnUI();
   resultText.textContent = text;
   resultBox.hidden = false;
 }
@@ -1082,6 +1010,11 @@ function applyTimeSelect(){
 timeSelect.addEventListener('change', applyTimeSelect);
 
 startBtn.addEventListener('click', toggleClock);
+
+undoBtn.addEventListener('click', ()=>{
+  undoMove();
+  undoBtn.blur();
+});
 
 // Board clicks are bound once here, not on every renderBoard() redraw
 svg.addEventListener('click', onBoardClick);
