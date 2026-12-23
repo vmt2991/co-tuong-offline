@@ -31,7 +31,7 @@ h1{margin:0;font-size:20px}
 .timer{background:#fff;padding:8px 12px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.08);text-align:center}
 .timer .label{font-size:12px;color:#555}
 .timer div{font-size:19px;font-weight:700}
-.black-timer{transform: rotate(180deg);}
+.rotated{transform: rotate(180deg);}
 .controls{display:flex;gap:10px}
 .controls button,select {
   height: 58px;
@@ -99,8 +99,8 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
 @media (max-width:560px){
   #app{--chrome:124px; padding:6px}
   .board-area{padding:4px}
-  .controls{gap:4px}
-  .controls button,.controls select{height:48px; margin:0 3px; padding:0 8px}
+  .controls{gap:2px}
+  .controls button,.controls select{height:48px; margin:0 2px; padding:0 6px; font-size:11px}
   .timer{padding:6px 8px}
   .timer div{font-size:16px}
 }
@@ -110,8 +110,8 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
 <body>
   <div id="app">
     <header>
-      <div class="timers">
-        <div class="timer black-timer">
+      <div class="timers" id="topTimers">
+        <div class="timer rotated" id="blackTimer">
           <div class="label">Đen</div>
           <div id="blackTime">15:00</div>
         </div>
@@ -126,8 +126,8 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
     </main>
 
     <header>
-      <div class="timers">
-        <div class="controls">
+      <div class="timers" id="bottomTimers">
+        <div class="controls" id="controls">
           <select id="timeSelect">
             <option value="15">15:00</option>
             <option value="20">20:00</option>
@@ -136,11 +136,12 @@ svg{display:block; width:min(100%, calc((100vh - var(--chrome)) * 0.9));
             <option value="35">35:00</option>
             <option value="40">40:00</option>
           </select>
+          <button id="rotateBtn">Xoay bàn</button>
           <button id="startBtn">Bắt đầu</button>
           <button id="undoBtn" disabled>Đi lại</button>
           <button id="resetBtn">Làm mới</button>
         </div>
-        <div class="timer red-timer">
+        <div class="timer" id="redTimer">
           <div class="label">Đỏ (先手)</div>
           <div id="redTime">15:00</div>
         </div>
@@ -187,6 +188,10 @@ let history = [];
 // resets the count, so the window slides with the game.
 const MAX_UNDO_PLIES = 6;
 let consecutiveUndos = 0;
+// Board orientation: Red starts at the bottom. It can be flipped before
+// the game starts; the control row and Red's clock always sit on Red's
+// side. Logical coordinates never change, only the display mapping.
+let redAtBottom = true;
 let turn = 'red'; // red starts
 // Game lifecycle: 'idle' (not started) -> 'running' <-> 'paused' -> 'over'.
 // Pieces can only be selected and moved while 'running'.
@@ -337,6 +342,12 @@ const timeSelect = byId('timeSelect');
 const startBtn = byId('startBtn');
 const resetBtn = byId('resetBtn');
 const undoBtn = byId('undoBtn');
+const rotateBtn = byId('rotateBtn');
+const topTimers = byId('topTimers');
+const bottomTimers = byId('bottomTimers');
+const controlsEl = byId('controls');
+const redTimerEl = byId('redTimer');
+const blackTimerEl = byId('blackTimer');
 const resultBox = byId('resultBox');
 const resultText = byId('resultText');
 const newGameBtn = byId('newGameBtn');
@@ -403,12 +414,46 @@ function resetGame(){
   for(let i=0;i<9;i+=2) add('soldier','red',i,6);
 
   consecutiveUndos = 0;
+  applyOrientation();
   renderBoard();
   updateUndoButton();
 }
 
 function idGen(){
   return Math.random().toString(36).slice(2,9);
+}
+
+// ---------- Board orientation ----------
+// Logical cell -> cell as drawn. Flipping is its own inverse, so the same
+// mapping converts a clicked display cell back to logical coordinates.
+function displayCell(x, y){
+  return redAtBottom ? {x, y} : {x: COLS - 1 - x, y: ROWS - 1 - y};
+}
+
+// The control row (start/undo/reset/time) and Red's clock always sit on
+// Red's side, turned toward the Red player; Black's clock sits opposite.
+function applyOrientation(){
+  if(redAtBottom){
+    topTimers.appendChild(blackTimerEl);
+    bottomTimers.appendChild(controlsEl);
+    bottomTimers.appendChild(redTimerEl);
+  } else {
+    topTimers.appendChild(controlsEl);
+    topTimers.appendChild(redTimerEl);
+    bottomTimers.appendChild(blackTimerEl);
+  }
+  controlsEl.classList.toggle('rotated', !redAtBottom);
+  redTimerEl.classList.toggle('rotated', !redAtBottom);
+  blackTimerEl.classList.toggle('rotated', redAtBottom);
+}
+
+// Only before the game starts; Làm mới returns to that state.
+function toggleOrientation(){
+  if(gameState !== 'idle') return false;
+  redAtBottom = !redAtBottom;
+  applyOrientation();
+  renderBoard();
+  return true;
 }
 
 // ---------- Rendering ----------
@@ -467,14 +512,19 @@ function renderBoard(){
     x: SVG_W/2, y: (4.5*CELL + CELL/2),
     'text-anchor':'middle', 'font-size':31, fill:'#b47a2b', 'font-weight':700, 'dominant-baseline':'middle'
   });
+  if(!redAtBottom){
+    riverText.setAttribute('transform', `rotate(180 ${SVG_W/2} ${SVG_H/2})`);
+  }
   riverText.textContent = '※　Muốn Đi Riêng　　Thì Đi Một Mình　※';
   svg.appendChild(riverText);
 
   // render last move highlight
   if(history.length){
     const last = history[history.length-1];
-    const x1 = last.from.x*CELL + CELL/2, y1 = last.from.y*CELL + CELL/2;
-    const x2 = last.to.x*CELL + CELL/2, y2 = last.to.y*CELL + CELL/2;
+    const f = displayCell(last.from.x, last.from.y);
+    const t = displayCell(last.to.x, last.to.y);
+    const x1 = f.x*CELL + CELL/2, y1 = f.y*CELL + CELL/2;
+    const x2 = t.x*CELL + CELL/2, y2 = t.y*CELL + CELL/2;
     svg.appendChild(create('line',{x1,y1,x2,y2, class:'last-move-line'}));
   }
 
@@ -482,7 +532,8 @@ function renderBoard(){
   // after the pieces (below) so the target piece cannot hide it
   for(const m of legalMoves){
     if(m.capture) continue;
-    const cx = m.x*CELL + CELL/2, cy = m.y*CELL + CELL/2;
+    const d = displayCell(m.x, m.y);
+    const cx = d.x*CELL + CELL/2, cy = d.y*CELL + CELL/2;
     const dot = create('circle',{cx,cy,r:24, class:'legal-move'});
     svg.appendChild(dot);
   }
@@ -492,7 +543,8 @@ function renderBoard(){
   // sort to draw black below red? We'll draw black first then red so red appears top
   const sorted = pieces.slice().sort((a,b)=> (a.color===b.color)?0:(a.color==='black'? -1:1));
   for(const p of sorted){
-    const x = p.x*CELL + CELL/2, y = p.y*CELL + CELL/2;
+    const d = displayCell(p.x, p.y);
+    const x = d.x*CELL + CELL/2, y = d.y*CELL + CELL/2;
     const pieceG = create('g',{transform:`translate(${x},${y})`, class:'piece', 'data-id':p.id});
     // outer circle
     const outer = create('circle',{cx:0,cy:0,r:49, fill:'#986b41', stroke:'#56342a','class':'outer'});
@@ -502,7 +554,9 @@ function renderBoard(){
     pieceG.appendChild(outer);
     pieceG.appendChild(fill);
     // text
-    const txt = create('text',{x:0,y:19,'text-anchor':'middle','font-size':51, fill:p.color==='red'? 'var(--red)': 'var(--black)', 'style':p.color==='red'? 'transform:rotate(0deg)': 'transform:rotate(180deg)'});
+    // Glyphs on the far side are upside down for the player sitting there
+    const glyphUpright = (p.color === 'red') === redAtBottom;
+    const txt = create('text',{x:0,y:19,'text-anchor':'middle','font-size':51, fill:p.color==='red'? 'var(--red)': 'var(--black)', 'style':glyphUpright? 'transform:rotate(0deg)': 'transform:rotate(180deg)'});
     txt.textContent = labels[p.color][p.type];
     pieceG.appendChild(txt);
 
@@ -522,7 +576,8 @@ function renderBoard(){
   // capture rings on top of the pieces
   for(const m of legalMoves){
     if(!m.capture) continue;
-    const cx = m.x*CELL + CELL/2, cy = m.y*CELL + CELL/2;
+    const d = displayCell(m.x, m.y);
+    const cx = d.x*CELL + CELL/2, cy = d.y*CELL + CELL/2;
     svg.appendChild(create('circle',{cx,cy,r:53, class:'capture-ring'}));
   }
 }
@@ -784,8 +839,10 @@ function onBoardClick(e){
   if(!ctm) return;
   const inv = ctm.inverse();
   const loc = pt.matrixTransform(inv);
-  const cx = Math.floor((loc.x - CELL/2)/CELL + 0.5);
-  const cy = Math.floor((loc.y - CELL/2)/CELL + 0.5);
+  const dx = Math.floor((loc.x - CELL/2)/CELL + 0.5);
+  const dy = Math.floor((loc.y - CELL/2)/CELL + 0.5);
+  const cell = displayCell(dx, dy);
+  const cx = cell.x, cy = cell.y;
   const legal = legalMoves.find(m => m.x===cx && m.y===cy);
   if(legal){
     makeMove(selectedPiece, {x:cx,y:cy});
@@ -809,9 +866,9 @@ function makeMove(piece, to){
   if(target) {
     // remove captured piece
     pieces.splice(pieces.indexOf(target),1);
-    Sound.capture(to.x);
+    Sound.capture(displayCell(to.x, to.y).x);
   } else {
-    Sound.move(to.x);
+    Sound.move(displayCell(to.x, to.y).x);
   }
   const from = {x:p.x,y:p.y};
   p.x = to.x; p.y = to.y;
@@ -866,7 +923,7 @@ function undoMove(){
     turnStartedAt = Date.now();
     lastTickSecond = null;
   }
-  Sound.move(h.from.x);
+  Sound.move(displayCell(h.from.x, h.from.y).x);
   renderBoard();
   updateTimersDisplay();
   updateUndoButton();
@@ -942,6 +999,7 @@ function updateClockControls(){
   startBtn.title = 'Phím Space: bắt đầu / tạm dừng / tiếp tục';
   // Time limit can only change before the game starts (or after Làm mới)
   timeSelect.disabled = gameState !== 'idle';
+  rotateBtn.disabled = gameState !== 'idle';
   updateUndoButton();
 }
 
@@ -1010,6 +1068,11 @@ function applyTimeSelect(){
 timeSelect.addEventListener('change', applyTimeSelect);
 
 startBtn.addEventListener('click', toggleClock);
+
+rotateBtn.addEventListener('click', ()=>{
+  toggleOrientation();
+  rotateBtn.blur();
+});
 
 undoBtn.addEventListener('click', ()=>{
   undoMove();
