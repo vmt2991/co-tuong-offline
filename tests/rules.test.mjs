@@ -13,6 +13,11 @@ class El {
     this.children = []; this.style = {}; this.textContent = ''; this._html = '';
     this.hidden = true; this.value = '15'; this.disabled = false;
     this.title = ''; this.attrs = {}; this.listeners = {};
+    const classes = new Set();
+    this.classList = {
+      toggle: (name, force) => { force ? classes.add(name) : classes.delete(name); },
+      contains: name => classes.has(name),
+    };
   }
   get firstChild() { return this.children[0] || null; }
   get innerHTML() { return this._html; }
@@ -48,7 +53,8 @@ const sandbox = {
 vm.runInNewContext(script + `
 globalThis.__game = {
   generateMovesFor, isKingInCheck, allLegalMovesForColor,
-  makeMove, undoMove, resetGame, toggleClock,
+  makeMove, undoMove, resetGame, toggleClock, toggleOrientation,
+  displayCell, onPieceClick, onBoardClick,
   get pieces() { return pieces; }, set pieces(v) { pieces = v; },
   get history() { return history; }, set history(v) { history = v; },
   get turn() { return turn; }, set turn(v) { turn = v; },
@@ -57,6 +63,7 @@ globalThis.__game = {
   set remainingMs(v) { remainingMs = v; },
   set turnStartedAt(v) { turnStartedAt = v; },
   get remainingMs() { return remainingMs; },
+  get redAtBottom() { return redAtBottom; },
 };`, sandbox);
 const g = sandbox.__game;
 
@@ -288,4 +295,60 @@ test('Ván kết thúc thì khóa đi lại', () => {
   assert.equal(els.undoBtn.disabled, true);
   assert.equal(g.undoMove(), false);
   assert.equal(g.history.length, 1, 'lịch sử giữ nguyên');
+});
+
+test('Xoay bàn trước khi bắt đầu: hàng điều khiển luôn phía Đỏ', () => {
+  g.resetGame();
+  // Mặc định Đỏ ở dưới: điều khiển + đồng hồ Đỏ ở hàng dưới
+  if (!g.redAtBottom) g.toggleOrientation();
+  assert.ok(els.bottomTimers.children.includes(els.controls));
+  assert.ok(els.bottomTimers.children.includes(els.redTimer));
+  assert.ok(els.topTimers.children.includes(els.blackTimer));
+  assert.equal(els.blackTimer.classList.contains('rotated'), true);
+  assert.equal(els.controls.classList.contains('rotated'), false);
+  assert.equal(els.rotateBtn.disabled, false);
+
+  assert.equal(g.toggleOrientation(), true);
+  assert.equal(g.redAtBottom, false);
+  // Đỏ lên trên: điều khiển + đồng hồ Đỏ chuyển lên trên và xoay 180°,
+  // đồng hồ Đen xuống dưới đọc xuôi
+  assert.ok(els.topTimers.children.includes(els.controls));
+  assert.ok(els.topTimers.children.includes(els.redTimer));
+  assert.ok(els.bottomTimers.children.includes(els.blackTimer));
+  assert.equal(els.controls.classList.contains('rotated'), true);
+  assert.equal(els.redTimer.classList.contains('rotated'), true);
+  assert.equal(els.blackTimer.classList.contains('rotated'), false);
+  // Ánh xạ tọa độ hiển thị
+  assert.deepEqual({ ...g.displayCell(1, 7) }, { x: 7, y: 2 });
+  assert.deepEqual({ ...g.displayCell(7, 2) }, { x: 1, y: 7 });
+
+  // Đã bắt đầu thì khóa xoay
+  g.toggleClock();
+  assert.equal(els.rotateBtn.disabled, true);
+  assert.equal(g.toggleOrientation(), false);
+  assert.equal(g.redAtBottom, false);
+});
+
+test('Bàn đã xoay: bấm đúng ô hiển thị vẫn đi đúng nước logic', () => {
+  g.resetGame();
+  if (g.redAtBottom) g.toggleOrientation(); // Đỏ ở trên
+  g.toggleClock();
+  const cannon = at('red', 'cannon', 1, 7); // hiển thị ở ô (7,2)
+  g.onPieceClick(cannon);
+  // Bấm tâm ô hiển thị (4,2) = ô logic (4,7): Pháo đầu
+  els.boardSvg.createSVGPoint = () => ({
+    x: 0, y: 0, matrixTransform: () => ({ x: 4 * 110 + 55, y: 2 * 110 + 55 }),
+  });
+  els.boardSvg.getScreenCTM = () => ({ inverse: () => ({}) });
+  g.onBoardClick({ clientX: 0, clientY: 0 });
+  assert.deepEqual([cannon.x, cannon.y], [4, 7]);
+  assert.equal(g.turn, 'black');
+  assert.equal(g.history.length, 1);
+  // Đi lại vẫn đúng khi bàn xoay, và Làm mới giữ nguyên chiều bàn
+  assert.equal(g.undoMove(), true);
+  assert.deepEqual([cannon.x, cannon.y], [1, 7]);
+  g.resetGame();
+  assert.equal(g.redAtBottom, false, 'Làm mới giữ chiều bàn đã chọn');
+  assert.equal(g.toggleOrientation(), true, 'chưa bắt đầu thì xoay lại được');
+  assert.equal(g.redAtBottom, true);
 });
