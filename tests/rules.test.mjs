@@ -40,7 +40,7 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const els = {};
 const sandbox = {
   console,
-  setInterval, clearInterval,
+  setInterval, clearInterval, setTimeout, clearTimeout,
   window: {},
   document: {
     activeElement: null,
@@ -53,7 +53,7 @@ const sandbox = {
 vm.runInNewContext(script + `
 globalThis.__game = {
   generateMovesFor, isKingInCheck, allLegalMovesForColor,
-  makeMove, undoMove, resetGame, toggleClock, toggleOrientation,
+  makeMove, undoMove, resetGame, toggleClock, toggleOrientation, finishMoveAnimation,
   displayCell, onPieceClick, onBoardClick,
   get pieces() { return pieces; }, set pieces(v) { pieces = v; },
   get history() { return history; }, set history(v) { history = v; },
@@ -64,6 +64,7 @@ globalThis.__game = {
   set turnStartedAt(v) { turnStartedAt = v; },
   get remainingMs() { return remainingMs; },
   get redAtBottom() { return redAtBottom; },
+  get animating() { return animating; },
 };`, sandbox);
 const g = sandbox.__game;
 
@@ -180,6 +181,7 @@ test('Hết nước là thua (không hòa)', () => {
   g.remainingMs = { red: 900_000, black: 900_000 };
   g.turnStartedAt = Date.now();
   g.makeMove(xe, { x: 0, y: 1 });
+  g.finishMoveAnimation(); // hộp kết quả hiện khi quân thắng đáp xuống
   assert.equal(els.resultText.textContent, 'Đỏ thắng — Đen hết nước đi.');
 });
 
@@ -225,6 +227,8 @@ test('Đi lại: lùi nước thường và nước ăn quân, trả lượt', (
   assert.equal(els.undoBtn.disabled, true, 'chưa đi nước nào thì nút mờ');
   const cannon = at('red', 'cannon', 1, 7);
   g.makeMove(cannon, { x: 4, y: 7 });
+  assert.equal(els.undoBtn.disabled, true, 'quân đang trượt thì khóa nút Đi lại');
+  g.finishMoveAnimation();
   assert.equal(els.undoBtn.disabled, false);
   assert.equal(g.undoMove(), true);
   assert.deepEqual([cannon.x, cannon.y], [1, 7]);
@@ -268,6 +272,7 @@ test('Đi lại tối đa 3 hiệp (6 nước đơn) liên tiếp, cửa sổ tr
   // Đi một nước mới thì lại lùi được
   assert.equal(g.turn, 'red');
   g.makeMove(at('red', 'horse', 1, 9), { x: 2, y: 7 });
+  g.finishMoveAnimation();
   assert.equal(els.undoBtn.disabled, false);
   assert.equal(g.undoMove(), true);
 });
@@ -374,4 +379,55 @@ test('Giao diện gỗ ấm: khung, dấu vị trí và đồng hồ đến lư�
   assert.equal(els.redTimer.classList.contains('active'), false);
   assert.equal(els.blackTimer.classList.contains('active'), true, 'lượt Đen sáng viền');
   g.resetGame(); // dừng interval đồng hồ để tiến trình kiểm thử kết thúc
+});
+
+test('Hiệu ứng di chuyển: trượt quân, bóng ăn quân, vòng chiếu, khóa bấm', async () => {
+  const classes = () => {
+    const found = [];
+    const walk = el => {
+      if (el.attrs && el.attrs.class) found.push(el.attrs.class);
+      (el.children || []).forEach(walk);
+    };
+    walk(els.boardSvg);
+    return found;
+  };
+
+  // Ăn quân: quân tấn công trượt, quân bị ăn thành bóng mờ dần,
+  // hai ô sáng đánh dấu nước vừa đi, bấm bị khóa trong lúc trượt
+  const xe = P('chariot', 'red', 0, 5);
+  setup([P('general', 'black', 4, 0), P('general', 'red', 3, 9), xe,
+         P('soldier', 'black', 0, 3), P('chariot', 'black', 8, 0)]);
+  g.turn = 'red'; g.gameState = 'running'; g.gameOver = false;
+  g.remainingMs = { red: 900_000, black: 900_000 };
+  g.turnStartedAt = Date.now();
+  g.makeMove(xe, { x: 0, y: 3 });
+  assert.equal(g.animating, true);
+  assert.ok(classes().some(c => c.includes('piece-moving')), 'quân đang trượt');
+  assert.ok(classes().includes('captured-ghost'), 'quân bị ăn mờ dần');
+  assert.equal(classes().filter(c => c === 'last-move-square').length, 2);
+  g.onPieceClick(xe); // bấm trong lúc trượt không chọn được quân
+  assert.equal(classes().some(c => c === 'selected-outline'), false);
+
+  await new Promise(r => setTimeout(r, 320));
+  assert.equal(g.animating, false, 'hiệu ứng tự kết thúc');
+  assert.equal(classes().some(c => c.includes('piece-moving')), false);
+  assert.equal(classes().includes('captured-ghost'), false);
+
+  // Đi lại: quân trượt ngược, quân được trả lại hiện dần
+  assert.equal(g.undoMove(), true);
+  assert.ok(classes().some(c => c.includes('restored-piece')), 'quân trả lại hiện dần');
+  g.finishMoveAnimation();
+
+  // Chiếu: Tướng bên bị chiếu có vòng đỏ nhấp nhịp
+  const cannon = P('cannon', 'red', 3, 5);
+  setup([P('general', 'black', 4, 0), P('general', 'red', 3, 9), cannon,
+         P('soldier', 'black', 4, 2), P('chariot', 'black', 8, 0)]);
+  g.turn = 'red'; g.gameState = 'running'; g.gameOver = false;
+  g.remainingMs = { red: 900_000, black: 900_000 };
+  g.turnStartedAt = Date.now();
+  g.makeMove(cannon, { x: 4, y: 5 }); // Pháo chiếu qua ngòi Tốt
+  g.finishMoveAnimation();
+  assert.equal(g.turn, 'black');
+  assert.ok(classes().includes('check-ring'), 'Tướng Đen bị chiếu có vòng đỏ');
+  g.resetGame();
 });
